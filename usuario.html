@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Usuários - Agenda Musical</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #fff; margin: 0; padding: 20px; color: #1a202c;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 24px; font-size: 22px; color: #2d3748; display: flex; align-items: center; gap: 10px; }
+    h1::before { content: "👤"; font-size: 26px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 4px; }
+    input[type="text"], input[type="email"] {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e0;
+      border-radius: 8px; font-size: 14px; transition: border-color 0.2s;
+    }
+    input:focus { outline: none; border-color: #4299e1; box-shadow: 0 0 0 3px rgba(66,153,225,0.15); }
+    input:disabled { background: #edf2f7; color: #a0aec0; cursor: not-allowed; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; padding-top: 22px; }
+    .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+    .checkbox-row label { margin: 0; cursor: pointer; }
+    .char-counter { font-size: 11px; color: #a0aec0; text-align: right; margin-top: 2px; }
+    .btn-row { display: flex; gap: 10px; margin-bottom: 20px; }
+    button {
+      padding: 11px 20px; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #4299e1; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #3182ce; }
+    .btn-secondary { background: #e2e8f0; color: #4a5568; }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e0; }
+    .btn-danger { background: #f56565; color: #fff; padding: 7px 12px; font-size: 12px; }
+    .btn-danger:hover:not(:disabled) { background: #e53e3e; }
+    .btn-edit { background: #ed8936; color: #fff; padding: 7px 12px; font-size: 12px; }
+    .btn-edit:hover:not(:disabled) { background: #dd6b20; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #718096; font-weight: 600; }
+    td { font-size: 13px; }
+    .actions { display: flex; gap: 5px; justify-content: flex-end; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #a0aec0; font-size: 14px; }
+    .status { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; display: none; }
+    .status.success { display: block; background: #c6f6d5; color: #22543d; }
+    .status.error { display: block; background: #fed7d7; color: #742a2a; }
+    .status.info { display: block; background: #bee3f8; color: #2a4365; }
+    .admin-cell { text-align: center; }
+    .admin-cell input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gerenciar Usuários</h1>
+    <div id="status" class="status"></div>
+
+    <div class="form-grid">
+      <div class="full">
+        <label>Nome *</label>
+        <input type="text" id="nomeInput" maxlength="50" placeholder="Nome completo (máx. 50)">
+        <div class="char-counter"><span id="nomeCount">0</span>/50</div>
+      </div>
+      <div>
+        <label>E-mail *</label>
+        <input type="email" id="emailInput" maxlength="50" placeholder="email@exemplo.com">
+        <div class="char-counter"><span id="emailCount">0</span>/50</div>
+      </div>
+      <div>
+        <label>WhatsApp *</label>
+        <input type="text" id="whatsappInput" placeholder="(99)9999-9999">
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="adminCheck">
+        <label for="adminCheck">Administrador</label>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="salvarBtn" class="btn-primary">Incluir</button>
+      <button id="cancelarBtn" class="btn-secondary" style="display:none;">Cancelar</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th><th>E-mail</th><th>WhatsApp</th><th style="text-align:center;">Admin</th><th style="text-align:right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaBody">
+        <tr><td colspan="5" class="empty-state">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
+      authDomain: "agendamusical.firebaseapp.com",
+      projectId: "agendamusical",
+      storageBucket: "agendamusical.firebasestorage.app",
+      messagingSenderId: "520688333374",
+      appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
+      measurementId: "G-CZ90WP8FZC"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const usuariosRef = db.collection("usuario");
+
+    const SENHA_PADRAO = "123456";
+
+    let editandoId = null;
+    let usuarioLogadoDocId = null; // ID do documento do usuário logado (para usu_id_responsavel)
+
+    const nomeInput = document.getElementById("nomeInput");
+    const emailInput = document.getElementById("emailInput");
+    const whatsappInput = document.getElementById("whatsappInput");
+    const adminCheck = document.getElementById("adminCheck");
+    const salvarBtn = document.getElementById("salvarBtn");
+    const cancelarBtn = document.getElementById("cancelarBtn");
+    const tabelaBody = document.getElementById("tabelaBody");
+    const statusEl = document.getElementById("status");
+    const nomeCount = document.getElementById("nomeCount");
+    const emailCount = document.getElementById("emailCount");
+
+    function mostrarStatus(msg, tipo = "info") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${tipo}`;
+      if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 5000);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function formatarWhatsapp(valor) {
+      const digits = valor.replace(/\D/g, "").slice(0, 11);
+      if (digits.length <= 2) return digits;
+      if (digits.length <= 6) return `(${digits.slice(0,2)})${digits.slice(2)}`;
+      if (digits.length <= 10) return `(${digits.slice(0,2)})${digits.slice(2,6)}-${digits.slice(6)}`;
+      return `(${digits.slice(0,2)})${digits.slice(2,7)}-${digits.slice(7)}`;
+    }
+
+    function validar() {
+      const nome = nomeInput.value.trim();
+      const email = emailInput.value.trim();
+      const whatsapp = whatsappInput.value.trim();
+      if (!nome) return "Nome é obrigatório.";
+      if (nome.length > 50) return "Nome deve ter no máximo 50 caracteres.";
+      if (!email) return "E-mail é obrigatório.";
+      if (email.length > 50) return "E-mail deve ter no máximo 50 caracteres.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-mail inválido.";
+      if (!whatsapp) return "WhatsApp é obrigatório.";
+      if (whatsapp.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
+      return null;
+    }
+
+    // ===== Obter o ID do documento do usuário logado =====
+    async function obterIdUsuarioLogado() {
+      // 1. Tentar pelo sessionStorage (gravado pelo index.html)
+      try {
+        const sessao = sessionStorage.getItem('usuarioLogado');
+        if (sessao) {
+          const dados = JSON.parse(sessao);
+          if (dados.docId) return dados.docId;
+        }
+      } catch (e) { /* ignora */ }
+
+      // 2. Fallback: buscar pelo e-mail do usuário autenticado
+      const user = auth.currentUser;
+      if (!user || !user.email) return null;
+
+      const snap = await usuariosRef.where("usu_email", "==", user.email).limit(1).get();
+      return snap.empty ? null : snap.docs[0].id;
+    }
+
+    // ===== Listar =====
+    async function carregarUsuarios() {
+      tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Carregando...</td></tr>';
+      try {
+        const snap = await usuariosRef.orderBy("usu_nome").get();
+        if (snap.empty) {
+          tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
+          return;
+        }
+        let html = "";
+        snap.forEach(d => {
+          const u = d.data();
+          html += `<tr>
+            <td>${escapeHtml(u.usu_nome ?? "")}</td>
+            <td>${escapeHtml(u.usu_email ?? "")}</td>
+            <td>${escapeHtml(u.usu_whatsapp ?? "")}</td>
+            <td class="admin-cell">
+              <input type="checkbox" class="admin-toggle" data-id="${escapeHtml(d.id)}" ${u.usu_admin ? "checked" : ""}>
+            </td>
+            <td><div class="actions">
+              <button class="btn-edit" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}" data-email="${escapeHtml(u.usu_email??"")}" data-whats="${escapeHtml(u.usu_whatsapp??"")}" data-admin="${u.usu_admin?1:0}">Editar</button>
+              <button class="btn-danger" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}">Excluir</button>
+            </div></td>
+          </tr>`;
+        });
+        tabelaBody.innerHTML = html;
+        tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
+        tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
+        tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
+      } catch (err) {
+        console.error(err);
+        tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Erro ao carregar.</td></tr>';
+        mostrarStatus("Erro: " + err.message, "error");
+      }
+    }
+
+    // ===== Incluir / Alterar =====
+    async function salvar() {
+      const erro = validar();
+      if (erro) { mostrarStatus(erro, "error"); return; }
+
+      salvarBtn.disabled = true;
+      salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
+
+      const nome = nomeInput.value.trim();
+      const email = emailInput.value.trim();
+      const whatsapp = whatsappInput.value.trim();
+
+      try {
+        // ID do usuário logado (responsável pela operação)
+        if (!usuarioLogadoDocId) {
+          usuarioLogadoDocId = await obterIdUsuarioLogado();
+        }
+
+        if (editandoId) {
+          // ===== ALTERAR =====
+          await usuariosRef.doc(editandoId).update({
+            usu_nome: nome,
+            usu_whatsapp: whatsapp,
+            usu_admin: adminCheck.checked,
+            usu_primeiro_acesso: true,
+            usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+            usu_id_responsavel: usuarioLogadoDocId || null
+          });
+          mostrarStatus("Usuário alterado. Primeiro acesso reativado.", "success");
+          sairModoEdicao();
+        } else {
+          // ===== INCLUIR =====
+          const adminAtual = auth.currentUser;
+          const adminEmail = adminAtual ? adminAtual.email : null;
+          const adminSenha = prompt(
+            "Para criar o novo usuário, confirme sua senha de administrador:"
+          );
+          if (!adminSenha) {
+            mostrarStatus("Operação cancelada.", "info");
+            return;
+          }
+
+          // 1. Criar conta no Authentication
+          const cred = await auth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
+          const novoUid = cred.user.uid;
+
+          // 2. Gravar perfil no Firestore com ID automático (add)
+          await usuariosRef.add({
+            usu_nome: nome,
+            usu_email: email,
+            usu_whatsapp: whatsapp,
+            usu_admin: adminCheck.checked,
+            usu_primeiro_acesso: true,
+            usu_uid: novoUid,
+            usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+            usu_id_responsavel: usuarioLogadoDocId || null
+          });
+
+          // 3. Voltar o login para o admin
+          if (adminEmail && adminSenha) {
+            try {
+              await auth.signInWithEmailAndPassword(adminEmail, adminSenha);
+            } catch (e) {
+              console.error("Falha ao restaurar sessão do admin:", e);
+              mostrarStatus("Usuário criado, mas a sessão do admin foi perdida. Faça login novamente.", "error");
+              return;
+            }
+          }
+
+          mostrarStatus("Usuário incluído com sucesso. Senha padrão: 123456", "success");
+        }
+
+        nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
+        adminCheck.checked = false;
+        nomeCount.textContent = "0"; emailCount.textContent = "0";
+        await carregarUsuarios();
+      } catch (err) {
+        console.error(err);
+        mostrarStatus("Erro ao salvar: " + traduzErro(err.code || err.message), "error");
+      } finally {
+        salvarBtn.disabled = false;
+        salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
+      }
+    }
+
+    function traduzErro(code) {
+      switch (code) {
+        case "auth/email-already-in-use": return "Este e-mail já está cadastrado.";
+        case "auth/invalid-email": return "E-mail inválido.";
+        case "auth/weak-password": return "Senha padrão rejeitada pelo Firebase (muito fraca).";
+        case "permission-denied": return "Sem permissão para gravar no Firestore.";
+        default: return code || "Erro desconhecido.";
+      }
+    }
+
+    function iniciarEdicao(d) {
+      editandoId = d.id;
+      nomeInput.value = d.nome;
+      emailInput.value = d.email;
+      emailInput.disabled = true;
+      whatsappInput.value = d.whats;
+      adminCheck.checked = d.admin === "1";
+      nomeCount.textContent = d.nome.length;
+      emailCount.textContent = d.email.length;
+      salvarBtn.textContent = "Salvar";
+      cancelarBtn.style.display = "inline-block";
+      mostrarStatus(`Editando: ${d.nome}`, "info");
+    }
+
+    function sairModoEdicao() {
+      editandoId = null;
+      nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
+      emailInput.disabled = false;
+      adminCheck.checked = false;
+      nomeCount.textContent = "0"; emailCount.textContent = "0";
+      salvarBtn.textContent = "Incluir";
+      cancelarBtn.style.display = "none";
+    }
+
+    async function toggleAdmin(id, valor) {
+      try {
+        if (!usuarioLogadoDocId) {
+          usuarioLogadoDocId = await obterIdUsuarioLogado();
+        }
+        await usuariosRef.doc(id).update({
+          usu_admin: valor,
+          usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+          usu_id_responsavel: usuarioLogadoDocId || null
+        });
+        mostrarStatus(valor ? "Usuário promovido a admin." : "Permissão de admin removida.", "success");
+      } catch (err) {
+        console.error(err);
+        mostrarStatus("Erro ao atualizar admin: " + err.message, "error");
+        const cb = tabelaBody.querySelector(`.admin-toggle[data-id="${CSS.escape(id)}"]`);
+        if (cb) cb.checked = !valor;
+      }
+    }
+
+    async function excluirUsuario(id, nome) {
+      if (!confirm(`Excluir o usuário "${nome}"?\n\nA conta de autenticação continuará existindo (exclusão de conta Auth exige Admin SDK).`)) return;
+      try {
+        await usuariosRef.doc(id).delete();
+        mostrarStatus("Usuário excluído do Firestore.", "success");
+        if (editandoId === id) sairModoEdicao();
+        await carregarUsuarios();
+      } catch (err) {
+        mostrarStatus("Erro ao excluir: " + err.message, "error");
+      }
+    }
+
+    salvarBtn.addEventListener("click", salvar);
+    cancelarBtn.addEventListener("click", () => { sairModoEdicao(); mostrarStatus("Cancelado.", "info"); });
+    nomeInput.addEventListener("input", () => nomeCount.textContent = nomeInput.value.length);
+    emailInput.addEventListener("input", () => emailCount.textContent = emailInput.value.length);
+    whatsappInput.addEventListener("input", () => { whatsappInput.value = formatarWhatsapp(whatsappInput.value); });
+
+    // ===== Proteger a página: só carrega se estiver logado =====
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        usuarioLogadoDocId = await obterIdUsuarioLogado();
+        carregarUsuarios();
+      } else {
+        tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
+      }
+    });
+  </script>
+</body>
+</html>

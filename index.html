@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Musical</title>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #1a202c;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ===== Menu superior ===== */
+        .topbar {
+            background: #2d3748;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 52px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .topbar .brand {
+            color: #fff;
+            font-weight: 700;
+            font-size: 15px;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+        .topbar a {
+            color: #cbd5e0;
+            text-decoration: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .topbar a:hover { background: #4a5568; color: #fff; }
+        .topbar a.active { background: #4299e1; color: #fff; }
+        .topbar .spacer { flex: 1; }
+        .topbar .user-info {
+            color: #a0aec0;
+            font-size: 12px;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .topbar .btn-logout {
+            background: #f56565;
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .topbar .btn-logout:hover { background: #e53e3e; }
+
+        /* ===== Área de conteúdo ===== */
+        .content-area {
+            height: calc(100vh - 52px);
+            width: 100%;
+            background: #fff;
+        }
+        .content-area iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* ===== Tela de login ===== */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .login-card h1 { color: #2c3e50; margin-bottom: 10px; }
+        .login-card h2 { color: #667eea; font-size: 1rem; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; }
+        .form-group input {
+            width: 100%; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; font-size: 1rem;
+        }
+        .login-card button {
+            width: 100%; background: #27ae60; color: white; border: none;
+            padding: 12px; border-radius: 8px; font-size: 1rem;
+            font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+        .login-card button:hover { background: #219a52; }
+        .login-card button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .mensagem {
+            margin-top: 20px; padding: 10px; border-radius: 8px; font-size: 0.9rem;
+        }
+        .erro { background: #fee; color: #e74c3c; border-left: 4px solid #e74c3c; }
+        .sucesso { background: #efe; color: #27ae60; border-left: 4px solid #27ae60; }
+        .info { background: #e3f2fd; color: #2980b9; border-left: 4px solid #3498db; }
+        .link { margin-top: 20px; font-size: 0.9rem; }
+        .link a { color: #667eea; text-decoration: none; cursor: pointer; }
+        .loading {
+            display: inline-block; width: 16px; height: 16px;
+            border: 2px solid #fff; border-top-color: transparent;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <!-- ===== Menu superior (oculto até logar) ===== -->
+    <nav class="topbar" id="topbar" style="display:none;">
+        <span class="brand">Agenda Musical</span>
+        <a class="menu-link" data-page="bemvindo">Início</a>
+        <a class="menu-link" data-page="feriado">Feriado Municipal</a>
+        <a class="menu-link" data-page="reuniao">Reunião</a>
+        <a class="menu-link" data-page="ensaio-regional">Ensaio Regional</a>
+        <a class="menu-link" data-page="ensaio-local">Ensaio Local</a>
+        <a class="menu-link" data-page="cidade" data-href="cidade.html">Cidade</a>
+        <a class="menu-link" data-page="setor" data-href="setor.html">Setor</a>
+        <a class="menu-link" data-page="igreja" data-href="igreja.html">Igreja</a>
+        <a class="menu-link" data-page="ministerio">Ministério</a>
+        <a class="menu-link" data-page="usuario" data-href="usuario.html">Usuário</a>
+        <!--<a class="menu-link" data-page="local" data-href="local.html">Local</a>-->
+        <a class="menu-link" data-page="tipo" data-href="tipo.html">Tipo de Reunião</a>
+        <a class="menu-link" data-page="hora" data-href="hora.html">Hora Ensaio</a>
+        <span class="spacer"></span>
+        <span class="user-info" id="userInfo"></span>
+        <button class="btn-logout" id="logoutBtn">Sair</button>
+    </nav>
+
+    <!-- ===== Área de conteúdo (iframe) ===== -->
+    <div class="content-area" id="contentArea" style="display:none;">
+        <iframe id="contentFrame" title="Conteúdo"></iframe>
+    </div>
+
+    <!-- ===== Tela de login ===== -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <h1>🎵 Agenda Musical</h1>
+            <h2>Acesso ao Sistema</h2>
+
+            <div class="form-group">
+                <label>📧 E-mail</label>
+                <input type="email" id="email" placeholder="seuemail@exemplo.com" autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label>🔒 Senha</label>
+                <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+            </div>
+
+            <button id="btnLogin" onclick="login()">🔐 Entrar</button>
+
+            <div class="link">
+                <a onclick="recuperarSenha()">Esqueci minha senha</a>
+            </div>
+
+            <div id="mensagem"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
+            authDomain: "agendamusical.firebaseapp.com",
+            projectId: "agendamusical",
+            storageBucket: "agendamusical.firebasestorage.app",
+            messagingSenderId: "520688333374",
+            appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
+            measurementId: "G-CZ90WP8FZC"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const loginOverlay = document.getElementById('loginOverlay');
+        const topbar = document.getElementById('topbar');
+        const contentArea = document.getElementById('contentArea');
+        const contentFrame = document.getElementById('contentFrame');
+        const userInfo = document.getElementById('userInfo');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        // ===== Buscar perfil pelo campo usu_email (ID automático no Firestore) =====
+        async function buscarPerfilUsuario(user) {
+            const snap = await db.collection("usuario")
+                .where("usu_email", "==", user.email)
+                .limit(1)
+                .get();
+            return snap.empty ? null : snap.docs[0];
+        }
+
+        // ===== Mostrar/ocultar telas =====
+        function abrirLogin() {
+            loginOverlay.style.display = 'flex';
+            topbar.style.display = 'none';
+            contentArea.style.display = 'none';
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            limparMensagem();
+            restaurarBotao();
+        }
+
+        function abrirApp(user, dados) {
+            loginOverlay.style.display = 'none';
+            topbar.style.display = 'flex';
+            contentArea.style.display = 'block';
+            userInfo.textContent = user.email || '';
+            carregarPagina('bemvindo');
+        }
+
+        // ===== Navegação no menu =====
+        function carregarPagina(page) {
+            document.querySelectorAll('.menu-link').forEach(a => {
+                a.classList.toggle('active', a.dataset.page === page);
+            });
+
+            const link = document.querySelector(`.menu-link[data-page="${page}"]`);
+            let url = null;
+
+            if (link && link.dataset.href) {
+                url = link.dataset.href;
+            } else if (page === 'bemvindo') {
+                url = 'data:text/html;charset=utf-8,' + encodeURIComponent(`
+                    <html><head><style>
+                        body { font-family: 'Segoe UI', sans-serif; padding: 40px; color: #2d3748; }
+                        h1 { font-size: 22px; margin-bottom: 8px; }
+                        p { color: #718096; font-size: 14px; }
+                    </style></head><body>
+                        <h1>Bem-vindo ao Agenda Musical</h1>
+                        <p>Use o menu superior para acessar os cadastros.</p>
+                    </body></html>
+                `);
+            } else {
+                url = 'data:text/html;charset=utf-8,' + encodeURIComponent(`
+                    <html><head><style>
+                        body { font-family: 'Segoe UI', sans-serif; padding: 40px; color: #718096; text-align: center; }
+                        h2 { color: #2d3748; }
+                    </style></head><body>
+                        <h2>Página "${page}" ainda não foi criada</h2>
+                        <p>Esta funcionalidade será adicionada em breve.</p>
+                    </body></html>
+                `);
+            }
+
+            contentFrame.src = url;
+        }
+
+        // ===== Login =====
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const btnLogin = document.getElementById('btnLogin');
+
+            limparMensagem();
+
+            if (!email || !password) {
+                mostrarMensagem('❌ Preencha e-mail e senha', 'erro');
+                return;
+            }
+
+            btnLogin.disabled = true;
+            btnLogin.innerHTML = '<span class="loading"></span> Autenticando...';
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                const usuarioDoc = await buscarPerfilUsuario(user);
+
+                if (!usuarioDoc) {
+                    await auth.signOut();
+                    mostrarMensagem('❌ Acesso negado. Usuário sem perfil cadastrado.', 'erro');
+                    restaurarBotao();
+                    return;
+                }
+
+                const dados = usuarioDoc.data();
+
+                if (dados.usu_primeiro_acesso === true) {
+                    mostrarMensagem('🔄 Primeiro acesso! Redirecionando para troca de senha...', 'info');
+                    setTimeout(() => {
+                        window.location.href = 'primeiro_acesso.html';
+                    }, 1500);
+                    return;
+                }
+
+                sessionStorage.setItem('usuarioLogado', JSON.stringify({
+                    uid: user.uid,
+                    docId: usuarioDoc.id,
+                    email: user.email,
+                    nome: dados.usu_nome || 'Usuário',
+                    admin: dados.usu_admin === true
+                }));
+
+                mostrarMensagem('✅ Login realizado!', 'sucesso');
+                setTimeout(() => {
+                    abrirApp(user, dados);
+                }, 600);
+
+            } catch (error) {
+                console.error('Erro detalhado:', error);
+                let mensagem = '❌ Erro ao fazer login';
+                switch (error.code) {
+                    case 'auth/user-not-found': mensagem = '❌ Usuário não encontrado'; break;
+                    case 'auth/wrong-password': mensagem = '❌ Senha incorreta'; break;
+                    case 'auth/invalid-email': mensagem = '❌ E-mail inválido'; break;
+                    case 'auth/invalid-credential': mensagem = '❌ E-mail ou senha incorretos'; break;
+                    case 'auth/too-many-requests': mensagem = '❌ Muitas tentativas. Tente mais tarde.'; break;
+                    case 'auth/user-disabled': mensagem = '❌ Conta desativada.'; break;
+                    case 'auth/operation-not-allowed': mensagem = '❌ Login por e-mail/senha não ativado no Firebase.'; break;
+                    default: mensagem = '❌ ' + error.message;
+                }
+                mostrarMensagem(mensagem, 'erro');
+                restaurarBotao();
+            }
+        }
+
+        function restaurarBotao() {
+            const btnLogin = document.getElementById('btnLogin');
+            if (!btnLogin) return;
+            btnLogin.disabled = false;
+            btnLogin.innerHTML = '🔐 Entrar';
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            document.getElementById('mensagem').innerHTML = '<div class="mensagem ' + tipo + '">' + texto + '</div>';
+        }
+
+        function limparMensagem() {
+            document.getElementById('mensagem').innerHTML = '';
+        }
+
+        // ===== Recuperar senha =====
+        async function recuperarSenha() {
+            const email = prompt('Digite seu e-mail para recuperar a senha:');
+            if (email && email.includes('@')) {
+                mostrarMensagem('🔄 Enviando e-mail de recuperação...', 'info');
+                try {
+                    await auth.sendPasswordResetEmail(email);
+                    mostrarMensagem('✅ E-mail de recuperação enviado!', 'sucesso');
+                } catch (error) {
+                    mostrarMensagem('❌ ' + error.message, 'erro');
+                }
+            } else if (email) {
+                alert('❌ Digite um e-mail válido');
+            }
+        }
+
+        // ===== Enter para login =====
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+        document.getElementById('email').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('password').focus();
+        });
+
+        // ===== Observar estado de autenticação =====
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                try {
+                    const usuarioDoc = await buscarPerfilUsuario(user);
+
+                    if (!usuarioDoc) {
+                        await auth.signOut();
+                        abrirLogin();
+                        mostrarMensagem('❌ Usuário sem perfil cadastrado.', 'erro');
+                        return;
+                    }
+
+                    const dados = usuarioDoc.data();
+
+                    if (dados.usu_primeiro_acesso === true) {
+                        window.location.href = 'primeiro_acesso.html';
+                        return;
+                    }
+
+                    sessionStorage.setItem('usuarioLogado', JSON.stringify({
+                        uid: user.uid,
+                        docId: usuarioDoc.id,
+                        email: user.email,
+                        nome: dados.usu_nome || 'Usuário',
+                        admin: dados.usu_admin === true
+                    }));
+
+                    abrirApp(user, dados);
+
+                } catch (error) {
+                    console.error('Erro:', error);
+                    await auth.signOut();
+                    abrirLogin();
+                    mostrarMensagem('❌ Erro ao verificar permissões: ' + error.message, 'erro');
+                }
+            } else {
+                abrirLogin();
+            }
+        });
+
+        // ===== Menu: clicar para navegar =====
+        document.querySelectorAll('.menu-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                carregarPagina(link.dataset.page);
+            });
+        });
+
+        // ===== Logout =====
+        logoutBtn.addEventListener('click', async () => {
+            await auth.signOut();
+            abrirLogin();
+        });
+//vamos criar a pagina hora.html, similar as demais gravando a colecao hora, que ainda nao foi criada com os campos  o hor_hora(digitado na tela, com o formato HH:MM) , hor_data_atualizacao e hor_id_responsavel    
+</script>
+</body>
+</html>
+
