@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadastro de Reuniões - Agenda Musical</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #fff; margin: 0; padding: 20px; color: #1a202c;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { margin: 0 0 24px; font-size: 22px; color: #2d3748; display: flex; align-items: center; gap: 10px; }
+    h1::before { content: "📅"; font-size: 26px; }
+    .form-row { display: flex; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; align-items: flex-end; }
+    .form-field { flex: 1; min-width: 180px; display: flex; flex-direction: column; }
+    .form-field label {
+      display: block; font-size: 13px; font-weight: 600;
+      color: #4a5568; margin-bottom: 4px;
+    }
+    input[type="text"], input[type="date"], input[type="time"], select {
+      width: 100%; padding: 12px 14px; border: 1px solid #cbd5e0;
+      border-radius: 8px; font-size: 15px; transition: border-color 0.2s;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none; border-color: #4299e1;
+      box-shadow: 0 0 0 3px rgba(66,153,225,0.15);
+    }
+    button {
+      padding: 12px 20px; border: none; border-radius: 8px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+      white-space: nowrap;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #4299e1; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #3182ce; }
+    .btn-cancel { background: #a0aec0; color: #fff; }
+    .btn-cancel:hover:not(:disabled) { background: #718096; }
+    .btn-danger { background: #f56565; color: #fff; padding: 8px 14px; font-size: 13px; }
+    .btn-danger:hover:not(:disabled) { background: #e53e3e; }
+    .btn-edit { background: #ed8936; color: #fff; padding: 8px 14px; font-size: 13px; }
+    .btn-edit:hover:not(:disabled) { background: #dd6b20; }
+    .btn-row { display: flex; gap: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #718096; font-weight: 600; }
+    td { font-size: 14px; }
+    .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #a0aec0; font-size: 15px; }
+    .status { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: none; }
+    .status.success { display: block; background: #c6f6d5; color: #22543d; }
+    .status.error { display: block; background: #fed7d7; color: #742a2a; }
+    .status.info { display: block; background: #bee3f8; color: #2a4365; }
+
+    /* Select múltiplo (lista de checkboxes) */
+    .multiselect {
+      border: 1px solid #cbd5e0; border-radius: 8px;
+      padding: 8px; max-height: 180px; overflow-y: auto;
+      background: #f7fafc;
+    }
+    .multiselect label {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 6px; cursor: pointer;
+      font-size: 14px; font-weight: 400; color: #2d3748;
+    }
+    .multiselect label:hover { background: #edf2f7; }
+    .multiselect input[type="checkbox"] {
+      width: 16px; height: 16px; accent-color: #4299e1; cursor: pointer;
+    }
+    .multiselect-empty { color: #a0aec0; font-size: 14px; padding: 8px; }
+    .selected-count { font-size: 12px; color: #718096; margin-top: 4px; }
+
+    .section-title {
+      margin: 32px 0 8px; font-size: 16px; color: #2d3748;
+      border-top: 2px solid #e2e8f0; padding-top: 18px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::before { content: "📋"; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Cadastro de Reuniões</h1>
+
+    <div id="status" class="status"></div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label for="tipoReuniaoSelect">Tipo de Reunião *</label>
+        <select id="tipoReuniaoSelect">
+          <option value="">Carregando tipos...</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="igrejaSelect">Igreja *</label>
+        <select id="igrejaSelect">
+          <option value="">Carregando igrejas...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label for="dataInput">Data *</label>
+        <input type="date" id="dataInput">
+      </div>
+      <div class="form-field">
+        <label for="horaInput">Hora *</label>
+        <input type="time" id="horaInput">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field">
+        <label>Público Alvo (selecione um ou mais) *</label>
+        <div id="publicoAlvoMultiselect" class="multiselect">
+          <div class="multiselect-empty">Carregando públicos alvo...</div>
+        </div>
+        <div class="selected-count"><span id="selectedCount">0</span> selecionado(s)</div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="btn-row">
+        <button id="salvarBtn" class="btn-primary">Incluir Reunião</button>
+        <button id="cancelarBtn" class="btn-cancel" style="display:none;">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="section-title">Reuniões Cadastradas</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Hora</th>
+          <th>Tipo</th>
+          <th>Igreja</th>
+          <th>Público Alvo</th>
+          <th style="text-align:right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaBody">
+        <tr><td colspan="6" class="empty-state">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
+      authDomain: "agendamusical.firebaseapp.com",
+      projectId: "agendamusical",
+      storageBucket: "agendamusical.firebasestorage.app",
+      messagingSenderId: "520688333374",
+      appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
+      measurementId: "G-CZ90WP8FZC"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const reuniaoRef            = db.collection("reuniao");
+    const reuniaoPublicoAlvoRef = db.collection("reuniaopublicoalvo");
+    const tipoReuniaoRef        = db.collection("tiporeuniao");
+    const igrejaRef             = db.collection("igreja");
+    const publicoAlvoRef        = db.collection("publicoalvo");
+
+    const tipoReuniaoSelect = document.getElementById("tipoReuniaoSelect");
+    const igrejaSelect      = document.getElementById("igrejaSelect");
+    const dataInput         = document.getElementById("dataInput");
+    const horaInput         = document.getElementById("horaInput");
+    const publicoAlvoBox    = document.getElementById("publicoAlvoMultiselect");
+    const selectedCount     = document.getElementById("selectedCount");
+    const salvarBtn         = document.getElementById("salvarBtn");
+    const cancelarBtn       = document.getElementById("cancelarBtn");
+    const statusEl          = document.getElementById("status");
+    const tabelaBody        = document.getElementById("tabelaBody");
+
+    let editandoId = null;
+
+    // Caches para exibir nomes na listagem
+    let tiposCache   = {}; // { id: nome }
+    let igrejasCache = {}; // { id: nome }
+    let publicosCache = {}; // { id: nome }
+
+    function mostrarStatus(msg, tipo = "info") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${tipo}`;
+      if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 4000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // ===== Obter o docId do usuário logado (responsável) =====
+    async function obterDocIdResponsavel() {
+      try {
+        const sessao = sessionStorage.getItem('usuarioLogado');
+        if (sessao) {
+          const dados = JSON.parse(sessao);
+          if (dados.docId) return dados.docId;
+        }
+      } catch (e) { /* ignora */ }
+
+      try {
+        const sessao = localStorage.getItem('usuarioLogado');
+        if (sessao) {
+          const dados = JSON.parse(sessao);
+          if (dados.docId) return dados.docId;
+        }
+      } catch (e) { /* ignora */ }
+
+      const user = auth.currentUser;
+      if (!user || !user.email) return null;
+
+      const snap = await db.collection("usuario")
+        .where("usu_email", "==", user.email)
+        .limit(1)
+        .get();
+
+      return snap.empty ? null : snap.docs[0].id;
+    }
+
+    // ===== Helper: descobre o campo de nome do documento =====
+    function obterNomeDocumento(data, camposPreferidos = []) {
+      for (const campo of camposPreferidos) {
+        if (data[campo]) return data[campo];
+      }
+      for (const [k, v] of Object.entries(data)) {
+        if (typeof v === "string" && v.trim() &&
+            !/^(id|.*_id|.*data.*|.*hora.*)$/i.test(k)) {
+          return v;
+        }
+      }
+      return "(sem nome)";
+    }
+
+    // ===== Carregar igrejas =====
+    async function carregarIgrejas() {
+      try {
+        const snap = await igrejaRef.get();
+        igrejasCache = {};
+        if (snap.empty) {
+          igrejaSelect.innerHTML = '<option value="">Nenhuma igreja cadastrada</option>';
+          return;
+        }
+        const igrejas = [];
+        snap.forEach(d => {
+          const data = d.data();
+          const nome = obterNomeDocumento(data, ["igreja_nome", "ig_nome", "igreja_descricao", "igreja_nome_fantasia", "nome"]);
+          igrejasCache[d.id] = nome;
+          igrejas.push({ id: d.id, nome });
+        });
+        igrejas.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+        let options = '<option value="">Selecione a igreja...</option>';
+        igrejas.forEach(i => {
+          options += `<option value="${escapeHtml(i.id)}">${escapeHtml(i.nome)}</option>`;
+        });
+        igrejaSelect.innerHTML = options;
+      } catch (err) {
+        console.error(err);
+        igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
+        mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
+      }
+    }
+
+    // ===== Carregar tipos de reunião =====
+    async function carregarTiposReuniao() {
+      try {
+        const snap = await tipoReuniaoRef.get();
+        tiposCache = {};
+        if (snap.empty) {
+          tipoReuniaoSelect.innerHTML = '<option value="">Nenhum tipo cadastrado</option>';
+          return;
+        }
+        const tipos = [];
+        snap.forEach(d => {
+          const data = d.data();
+          const nome = obterNomeDocumento(data, ["tipreu_nome", "tipo_nome", "nome", "tipreu_descricao"]);
+          tiposCache[d.id] = nome;
+          tipos.push({ id: d.id, nome });
+        });
+        tipos.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+        let options = '<option value="">Selecione o tipo...</option>';
+        tipos.forEach(t => {
+          options += `<option value="${escapeHtml(t.id)}">${escapeHtml(t.nome)}</option>`;
+        });
+        tipoReuniaoSelect.innerHTML = options;
+      } catch (err) {
+        console.error(err);
+        tipoReuniaoSelect.innerHTML = '<option value="">Erro ao carregar tipos</option>';
+        mostrarStatus("Erro ao carregar tipos de reunião: " + err.message, "error");
+      }
+    }
+
+    // ===== Carregar público alvo (multiselect) =====
+    async function carregarPublicoAlvo() {
+      try {
+        const snap = await publicoAlvoRef.orderBy("pubalv_publicoalvo").get();
+        publicosCache = {};
+        if (snap.empty) {
+          publicoAlvoBox.innerHTML = '<div class="multiselect-empty">Nenhum público alvo cadastrado.</div>';
+          return;
+        }
+        let html = "";
+        snap.forEach(d => {
+          const c = d.data();
+          publicosCache[d.id] = c.pubalv_publicoalvo || "";
+          html += `
+            <label>
+              <input type="checkbox" value="${escapeHtml(d.id)}">
+              ${escapeHtml(c.pubalv_publicoalvo || "")}
+            </label>`;
+        });
+        publicoAlvoBox.innerHTML = html;
+
+        publicoAlvoBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener("change", atualizarContador);
+        });
+        atualizarContador();
+      } catch (err) {
+        console.error(err);
+        publicoAlvoBox.innerHTML = '<div class="multiselect-empty">Erro ao carregar públicos alvo.</div>';
+        mostrarStatus("Erro ao carregar públicos alvo: " + err.message, "error");
+      }
+    }
+
+    function atualizarContador() {
+      const total = publicoAlvoBox.querySelectorAll('input[type="checkbox"]:checked').length;
+      selectedCount.textContent = total;
+    }
+
+    function obterPublicosSelecionados() {
+      return Array.from(
+        publicoAlvoBox.querySelectorAll('input[type="checkbox"]:checked')
+      ).map(cb => cb.value);
+    }
+
+    function marcarPublicos(ids) {
+      publicoAlvoBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.checked = ids.includes(cb.value);
+      });
+      atualizarContador();
+    }
+
+    function validar(tipoId, igrejaId, data, hora, publicos) {
+      if (!tipoId) return "Selecione o tipo de reunião.";
+      if (!igrejaId) return "Selecione a igreja.";
+      if (!data) return "Informe a data.";
+      if (!hora) return "Informe a hora.";
+      if (!publicos.length) return "Selecione pelo menos um público alvo.";
+      return null;
+    }
+
+    // ===== Listar reuniões =====
+    async function carregarReunioes() {
+      tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Carregando...</td></tr>';
+      try {
+        const snap = await reuniaoRef.orderBy("reu_data", "desc").get();
+
+        if (snap.empty) {
+          tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhuma reunião cadastrada.</td></tr>';
+          return;
+        }
+
+        // Busca todos os vínculos reuniaopublicoalvo de uma vez
+        const vinculosSnap = await reuniaoPublicoAlvoRef.get();
+        const vinculosPorReuniao = {}; // { reuniaoId: [pubId, ...] }
+        vinculosSnap.forEach(d => {
+          const v = d.data();
+          if (!vinculosPorReuniao[v.reupubalv_reuniao_id]) {
+            vinculosPorReuniao[v.reupubalv_reuniao_id] = [];
+          }
+          vinculosPorReuniao[v.reupubalv_reuniao_id].push(v.reupubalv_publicoalvo_id);
+        });
+
+        let html = "";
+        snap.forEach(docSnap => {
+          const data = docSnap.data();
+          const tipoNome   = tiposCache[data.reu_tipreu_id] || "(tipo não encontrado)";
+          const igrejaNome = igrejasCache[data.reu_igreja] || "(igreja não encontrada)";
+          const pubIds     = vinculosPorReuniao[docSnap.id] || [];
+          const pubNomes   = pubIds.map(id => publicosCache[id] || "(público não encontrado)");
+          const pubTexto   = pubNomes.length ? pubNomes.join(" _ ") : "(nenhum)";
+
+          html += `
+            <tr>
+              <td>${escapeHtml(data.reu_data ?? "")}</td>
+              <td>${escapeHtml(data.reu_hora ?? "")}</td>
+              <td>${escapeHtml(tipoNome)}</td>
+              <td>${escapeHtml(igrejaNome)}</td>
+              <td>${escapeHtml(pubTexto)}</td>
+              <td>
+                <div class="actions">
+                  <button class="btn-edit" data-id="${escapeHtml(docSnap.id)}">Editar</button>
+                  <button class="btn-danger" data-id="${escapeHtml(docSnap.id)}" data-info="${escapeHtml(data.reu_data ?? "")} ${escapeHtml(data.reu_hora ?? "")}">Excluir</button>
+                </div>
+              </td>
+            </tr>`;
+        });
+        tabelaBody.innerHTML = html;
+
+        tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
+          btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id));
+        });
+        tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
+          btn.addEventListener("click", () => excluirReuniao(btn.dataset.id, btn.dataset.info));
+        });
+      } catch (err) {
+        console.error(err);
+        tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Erro ao carregar dados.</td></tr>';
+        mostrarStatus("Erro ao carregar reuniões: " + err.message, "error");
+      }
+    }
+
+    // ===== Incluir ou alterar =====
+    async function salvar() {
+      const tipoId   = tipoReuniaoSelect.value;
+      const igrejaId = igrejaSelect.value;
+      const data     = dataInput.value;
+      const hora     = horaInput.value;
+      const publicos = obterPublicosSelecionados();
+
+      const erro = validar(tipoId, igrejaId, data, hora, publicos);
+      if (erro) { mostrarStatus(erro, "error"); return; }
+
+      salvarBtn.disabled = true;
+      salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
+
+      try {
+        const docIdResponsavel = await obterDocIdResponsavel();
+
+        if (editandoId) {
+          // Alterar reunião existente
+          await reuniaoRef.doc(editandoId).update({
+            reu_tipreu_id: tipoId,
+            reu_data: data,
+            reu_hora: hora,
+            reu_igreja: igrejaId,
+            reu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+            reu_id_responsavel: docIdResponsavel
+          });
+
+          // Remove vínculos antigos e grava os novos
+          const vinculosAntigos = await reuniaoPublicoAlvoRef
+            .where("reupubalv_reuniao_id", "==", editandoId)
+            .get();
+
+          const batch = db.batch();
+          vinculosAntigos.forEach(d => batch.delete(d.ref));
+          publicos.forEach(pubId => {
+            const ref = reuniaoPublicoAlvoRef.doc();
+            batch.set(ref, {
+              reupubalv_reuniao_id: editandoId,
+              reupubalv_publicoalvo_id: pubId
+            });
+          });
+          await batch.commit();
+
+          mostrarStatus("Reunião alterada com sucesso.", "success");
+          sairModoEdicao();
+        } else {
+          // Incluir nova reunião
+          const reuniaoDocRef = await reuniaoRef.add({
+            reu_tipreu_id: tipoId,
+            reu_data: data,
+            reu_hora: hora,
+            reu_igreja: igrejaId,
+            reu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+            reu_id_responsavel: docIdResponsavel
+          });
+
+          const reuniaoId = reuniaoDocRef.id;
+
+          const batch = db.batch();
+          publicos.forEach(pubId => {
+            const ref = reuniaoPublicoAlvoRef.doc();
+            batch.set(ref, {
+              reupubalv_reuniao_id: reuniaoId,
+              reupubalv_publicoalvo_id: pubId
+            });
+          });
+          await batch.commit();
+
+          mostrarStatus(
+            `Reunião incluída com sucesso. ID: ${reuniaoId} (${publicos.length} público(s) alvo vinculado(s)).`,
+            "success"
+          );
+        }
+
+        // Limpa o formulário
+        tipoReuniaoSelect.value = "";
+        igrejaSelect.value = "";
+        dataInput.value = "";
+        horaInput.value = "";
+        marcarPublicos([]);
+        await carregarReunioes();
+      } catch (err) {
+        console.error(err);
+        mostrarStatus("Erro ao salvar: " + err.message, "error");
+      } finally {
+        salvarBtn.disabled = false;
+        salvarBtn.textContent = editandoId ? "Salvar" : "Incluir Reunião";
+      }
+    }
+
+    // ===== Entrar em modo de edição =====
+    async function iniciarEdicao(id) {
+      try {
+        const docSnap = await reuniaoRef.doc(id).get();
+        if (!docSnap.exists) {
+          mostrarStatus("Reunião não encontrada.", "error");
+          return;
+        }
+        const data = docSnap.data();
+
+        editandoId = id;
+        tipoReuniaoSelect.value = data.reu_tipreu_id || "";
+        igrejaSelect.value      = data.reu_igreja || "";
+        dataInput.value         = data.reu_data || "";
+        horaInput.value         = data.reu_hora || "";
+
+        // Carrega os públicos alvo vinculados
+        const vinculosSnap = await reuniaoPublicoAlvoRef
+          .where("reupubalv_reuniao_id", "==", id)
+          .get();
+        const pubIds = [];
+        vinculosSnap.forEach(d => pubIds.push(d.data().reupubalv_publicoalvo_id));
+        marcarPublicos(pubIds);
+
+        salvarBtn.textContent = "Salvar";
+        cancelarBtn.style.display = "inline-block";
+        mostrarStatus(`Editando reunião de ${data.reu_data || ""} ${data.reu_hora || ""}`, "info");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        console.error(err);
+        mostrarStatus("Erro ao carregar reunião para edição: " + err.message, "error");
+      }
+    }
+
+    function sairModoEdicao() {
+      editandoId = null;
+      tipoReuniaoSelect.value = "";
+      igrejaSelect.value = "";
+      dataInput.value = "";
+      horaInput.value = "";
+      marcarPublicos([]);
+      salvarBtn.textContent = "Incluir Reunião";
+      cancelarBtn.style.display = "none";
+    }
+
+    // ===== Excluir reunião (e seus vínculos) =====
+    async function excluirReuniao(id, info) {
+      if (!confirm(`Tem certeza que deseja excluir a reunião de ${info}?\n\nOs vínculos com públicos alvo também serão excluídos.`)) {
+        return;
+      }
+      try {
+        // Remove vínculos
+        const vinculosSnap = await reuniaoPublicoAlvoRef
+          .where("reupubalv_reuniao_id", "==", id)
+          .get();
+
+        const batch = db.batch();
+        vinculosSnap.forEach(d => batch.delete(d.ref));
+        batch.delete(reuniaoRef.doc(id));
+        await batch.commit();
+
+        mostrarStatus("Reunião excluída com sucesso.", "success");
+        if (editandoId === id) sairModoEdicao();
+        await carregarReunioes();
+      } catch (err) {
+        console.error(err);
+        mostrarStatus("Erro ao excluir: " + err.message, "error");
+      }
+    }
+
+    // ===== Eventos =====
+    salvarBtn.addEventListener("click", salvar);
+    cancelarBtn.addEventListener("click", () => {
+      sairModoEdicao();
+      mostrarStatus("Edição cancelada.", "info");
+    });
+
+    // ===== Inicialização protegida =====
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        await Promise.all([
+          carregarTiposReuniao(),
+          carregarIgrejas(),
+          carregarPublicoAlvo()
+        ]);
+        await carregarReunioes();
+      } else {
+        tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
+        mostrarStatus("Sessão expirada. Faça login novamente.", "error");
+      }
+    });
+  </script>
+</body>
+</html>
