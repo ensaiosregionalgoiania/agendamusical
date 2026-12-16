@@ -19,12 +19,13 @@
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
     .form-grid .full { grid-column: 1 / -1; }
     label { display: block; font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 4px; }
-    input[type="text"], input[type="email"] {
+    input[type="text"], input[type="email"], select {
       width: 100%; padding: 10px 12px; border: 1px solid #cbd5e0;
       border-radius: 8px; font-size: 14px; transition: border-color 0.2s;
+      background: #fff;
     }
-    input:focus { outline: none; border-color: #4299e1; box-shadow: 0 0 0 3px rgba(66,153,225,0.15); }
-    input:disabled { background: #edf2f7; color: #a0aec0; cursor: not-allowed; }
+    input:focus, select:focus { outline: none; border-color: #4299e1; box-shadow: 0 0 0 3px rgba(66,153,225,0.15); }
+    input:disabled, select:disabled { background: #edf2f7; color: #a0aec0; cursor: not-allowed; }
     .checkbox-row { display: flex; align-items: center; gap: 8px; padding-top: 22px; }
     .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
     .checkbox-row label { margin: 0; cursor: pointer; }
@@ -55,12 +56,17 @@
     .status.info { display: block; background: #bee3f8; color: #2a4365; }
     .admin-cell { text-align: center; }
     .admin-cell input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+    .aviso-box {
+      background: #fefcbf; border: 1px solid #ecc94b; border-radius: 8px;
+      padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #744210;
+    }
     @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Gerenciar Usuários</h1>
+    <div id="avisoArea"></div>
     <div id="status" class="status"></div>
 
     <div class="form-grid">
@@ -78,6 +84,12 @@
         <label>WhatsApp *</label>
         <input type="text" id="whatsappInput" placeholder="(99)9999-9999">
       </div>
+      <div class="full">
+        <label for="igrejaSelect">Igreja de vinculação *</label>
+        <select id="igrejaSelect">
+          <option value="">Carregando igrejas...</option>
+        </select>
+      </div>
       <div class="checkbox-row">
         <input type="checkbox" id="adminCheck">
         <label for="adminCheck">Administrador</label>
@@ -92,299 +104,352 @@
     <table>
       <thead>
         <tr>
-          <th>Nome</th><th>E-mail</th><th>WhatsApp</th><th style="text-align:center;">Admin</th><th style="text-align:right;">Ações</th>
+          <th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Igreja</th><th style="text-align:center;">Admin</th><th style="text-align:right;">Ações</th>
         </tr>
       </thead>
       <tbody id="tabelaBody">
-        <tr><td colspan="5" class="empty-state">Carregando...</td></tr>
+        <tr><td colspan="6" class="empty-state">Carregando...</td></tr>
       </tbody>
     </table>
   </div>
 
-  <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
-      authDomain: "agendamusical.firebaseapp.com",
-      projectId: "agendamusical",
-      storageBucket: "agendamusical.firebasestorage.app",
-      messagingSenderId: "520688333374",
-      appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
-      measurementId: "G-CZ90WP8FZC"
-    };
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
+    authDomain: "agendamusical.firebaseapp.com",
+    projectId: "agendamusical",
+    storageBucket: "agendamusical.firebasestorage.app",
+    messagingSenderId: "520688333374",
+    appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
+    measurementId: "G-CZ90WP8FZC"
+  };
 
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-    const usuariosRef = db.collection("usuario");
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const usuariosRef = db.collection("usuario");
+  const igrejasRef  = db.collection("igreja");
+  const setoresRef  = db.collection("setor");
+  const cidadesRef  = db.collection("cidade");
 
-    const SENHA_PADRAO = "123456";
+  const secondaryApp = firebase.apps.find(a => a.name === "SecondaryApp") || firebase.initializeApp(firebaseConfig, "SecondaryApp");
+  const secondaryAuth = secondaryApp.auth();
 
-    let editandoId = null;
-    let usuarioLogadoDocId = null; // ID do documento do usuário logado (para usu_id_responsavel)
+  const SENHA_PADRAO = "123456";
+  let editandoId = null;
+  let usuarioLogadoDocId = null;
+  let ehPrimeiroAdmin = false;
 
-    const nomeInput = document.getElementById("nomeInput");
-    const emailInput = document.getElementById("emailInput");
-    const whatsappInput = document.getElementById("whatsappInput");
-    const adminCheck = document.getElementById("adminCheck");
-    const salvarBtn = document.getElementById("salvarBtn");
-    const cancelarBtn = document.getElementById("cancelarBtn");
-    const tabelaBody = document.getElementById("tabelaBody");
-    const statusEl = document.getElementById("status");
-    const nomeCount = document.getElementById("nomeCount");
-    const emailCount = document.getElementById("emailCount");
+  let igrejasCache = {};   // { id: { nome, setorId } }
+  let setoresCache = {};   // { id: { nome, cidadeId } }
+  let cidadesCache = {};   // { id: nome }
 
-    function mostrarStatus(msg, tipo = "info") {
-      statusEl.textContent = msg;
-      statusEl.className = `status ${tipo}`;
-      if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 5000);
-    }
+  const nomeInput = document.getElementById("nomeInput");
+  const emailInput = document.getElementById("emailInput");
+  const whatsappInput = document.getElementById("whatsappInput");
+  const igrejaSelect = document.getElementById("igrejaSelect");
+  const adminCheck = document.getElementById("adminCheck");
+  const salvarBtn = document.getElementById("salvarBtn");
+  const cancelarBtn = document.getElementById("cancelarBtn");
+  const tabelaBody = document.getElementById("tabelaBody");
+  const statusEl = document.getElementById("status");
+  const avisoArea = document.getElementById("avisoArea");
+  const nomeCount = document.getElementById("nomeCount");
+  const emailCount = document.getElementById("emailCount");
 
-    function escapeHtml(str) {
-      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-    }
+  function mostrarStatus(msg, tipo = "info") {
+    statusEl.textContent = msg;
+    statusEl.className = `status ${tipo}`;
+    if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 5000);
+  }
 
-    function formatarWhatsapp(valor) {
-      const digits = valor.replace(/\D/g, "").slice(0, 11);
-      if (digits.length <= 2) return digits;
-      if (digits.length <= 6) return `(${digits.slice(0,2)})${digits.slice(2)}`;
-      if (digits.length <= 10) return `(${digits.slice(0,2)})${digits.slice(2,6)}-${digits.slice(6)}`;
-      return `(${digits.slice(0,2)})${digits.slice(2,7)}-${digits.slice(7)}`;
-    }
+  function escapeHtml(str) {
+    return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
 
-    function validar() {
-      const nome = nomeInput.value.trim();
-      const email = emailInput.value.trim();
-      const whatsapp = whatsappInput.value.trim();
-      if (!nome) return "Nome é obrigatório.";
-      if (nome.length > 50) return "Nome deve ter no máximo 50 caracteres.";
-      if (!email) return "E-mail é obrigatório.";
-      if (email.length > 50) return "E-mail deve ter no máximo 50 caracteres.";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-mail inválido.";
-      if (!whatsapp) return "WhatsApp é obrigatório.";
-      if (whatsapp.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
-      return null;
-    }
+  function formatarWhatsapp(valor) {
+    const d = valor.replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 2) return d;
+    if (d.length <= 6) return `(${d.slice(0,2)})${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0,2)})${d.slice(2,6)}-${d.slice(6)}`;
+    return `(${d.slice(0,2)})${d.slice(2,7)}-${d.slice(7)}`;
+  }
 
-    // ===== Obter o ID do documento do usuário logado =====
-    async function obterIdUsuarioLogado() {
-      // 1. Tentar pelo sessionStorage (gravado pelo index.html)
-      try {
-        const sessao = sessionStorage.getItem('usuarioLogado');
-        if (sessao) {
-          const dados = JSON.parse(sessao);
-          if (dados.docId) return dados.docId;
+  function validar() {
+    const nome = nomeInput.value.trim();
+    const email = emailInput.value.trim();
+    const whats = whatsappInput.value.trim();
+    const igrejaId = igrejaSelect.value;
+    if (!nome || nome.length > 50) return "Nome obrigatório (máx. 50 caracteres).";
+    if (!email || email.length > 50 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-mail inválido.";
+    if (!whats || whats.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
+    if (!igrejaId) return "Selecione a igreja de vinculação.";
+    return null;
+  }
+
+  async function obterIdUsuarioLogado() {
+    try {
+      const s = sessionStorage.getItem('usuarioLogado');
+      if (s) { const d = JSON.parse(s); if (d.docId) return d.docId; }
+    } catch (e) {}
+    const user = auth.currentUser;
+    if (!user || !user.email) return null;
+    const snap = await usuariosRef.where("usu_email", "==", user.email).limit(1).get();
+    return snap.empty ? null : snap.docs[0].id;
+  }
+
+  // ===== Carregar cidades, setores e igrejas em cache e montar o select =====
+  async function carregarIgrejas() {
+    try {
+      // Cidades
+      const cidSnap = await cidadesRef.get();
+      cidadesCache = {};
+      cidSnap.forEach(d => { cidadesCache[d.id] = d.data().cid_nome || ""; });
+
+      // Setores
+      const setSnap = await setoresRef.get();
+      setoresCache = {};
+      setSnap.forEach(d => {
+        const s = d.data();
+        setoresCache[d.id] = { nome: s.set_nome || "", cidadeId: s.set_cid_id || "" };
+      });
+
+      // Igrejas
+      const igrSnap = await igrejasRef.orderBy("igr_nome").get();
+      igrejasCache = {};
+      let options = '<option value="">Selecione a igreja...</option>';
+      igrSnap.forEach(d => {
+        const i = d.data();
+        igrejasCache[d.id] = { nome: i.igr_nome || "", setorId: i.igr_set_id || "" };
+        const setor = setoresCache[i.igr_set_id];
+        const cidadeNome = setor ? (cidadesCache[setor.cidadeId] || "") : "";
+        const setorNome = setor ? setor.nome : "";
+        const label = cidadeNome
+          ? `${i.igr_nome || ""} — ${setorNome} (${cidadeNome})`
+          : `${i.igr_nome || ""}${setorNome ? " — " + setorNome : ""}`;
+        options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
+      });
+      igrejaSelect.innerHTML = options;
+
+      // Se estiver editando, restaurar seleção
+      if (editandoId) {
+        const docSnap = await usuariosRef.doc(editandoId).get();
+        if (docSnap.exists && docSnap.data().usu_igr_id) {
+          igrejaSelect.value = docSnap.data().usu_igr_id;
         }
-      } catch (e) { /* ignora */ }
-
-      // 2. Fallback: buscar pelo e-mail do usuário autenticado
-      const user = auth.currentUser;
-      if (!user || !user.email) return null;
-
-      const snap = await usuariosRef.where("usu_email", "==", user.email).limit(1).get();
-      return snap.empty ? null : snap.docs[0].id;
-    }
-
-    // ===== Listar =====
-    async function carregarUsuarios() {
-      tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Carregando...</td></tr>';
-      try {
-        const snap = await usuariosRef.orderBy("usu_nome").get();
-        if (snap.empty) {
-          tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
-          return;
-        }
-        let html = "";
-        snap.forEach(d => {
-          const u = d.data();
-          html += `<tr>
-            <td>${escapeHtml(u.usu_nome ?? "")}</td>
-            <td>${escapeHtml(u.usu_email ?? "")}</td>
-            <td>${escapeHtml(u.usu_whatsapp ?? "")}</td>
-            <td class="admin-cell">
-              <input type="checkbox" class="admin-toggle" data-id="${escapeHtml(d.id)}" ${u.usu_admin ? "checked" : ""}>
-            </td>
-            <td><div class="actions">
-              <button class="btn-edit" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}" data-email="${escapeHtml(u.usu_email??"")}" data-whats="${escapeHtml(u.usu_whatsapp??"")}" data-admin="${u.usu_admin?1:0}">Editar</button>
-              <button class="btn-danger" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}">Excluir</button>
-            </div></td>
-          </tr>`;
-        });
-        tabelaBody.innerHTML = html;
-        tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
-        tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
-        tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
-      } catch (err) {
-        console.error(err);
-        tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Erro ao carregar.</td></tr>';
-        mostrarStatus("Erro: " + err.message, "error");
       }
+    } catch (err) {
+      console.error(err);
+      igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
+      mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
     }
+  }
 
-    // ===== Incluir / Alterar =====
-    async function salvar() {
-      const erro = validar();
-      if (erro) { mostrarStatus(erro, "error"); return; }
-
-      salvarBtn.disabled = true;
-      salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
-
-      const nome = nomeInput.value.trim();
-      const email = emailInput.value.trim();
-      const whatsapp = whatsappInput.value.trim();
-
-      try {
-        // ID do usuário logado (responsável pela operação)
-        if (!usuarioLogadoDocId) {
-          usuarioLogadoDocId = await obterIdUsuarioLogado();
-        }
-
-        if (editandoId) {
-          // ===== ALTERAR =====
-          await usuariosRef.doc(editandoId).update({
-            usu_nome: nome,
-            usu_whatsapp: whatsapp,
-            usu_admin: adminCheck.checked,
-            usu_primeiro_acesso: true,
-            usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
-            usu_id_responsavel: usuarioLogadoDocId || null
-          });
-          mostrarStatus("Usuário alterado. Primeiro acesso reativado.", "success");
-          sairModoEdicao();
-        } else {
-          // ===== INCLUIR =====
-          const adminAtual = auth.currentUser;
-          const adminEmail = adminAtual ? adminAtual.email : null;
-          const adminSenha = prompt(
-            "Para criar o novo usuário, confirme sua senha de administrador:"
-          );
-          if (!adminSenha) {
-            mostrarStatus("Operação cancelada.", "info");
-            return;
-          }
-
-          // 1. Criar conta no Authentication
-          const cred = await auth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
-          const novoUid = cred.user.uid;
-
-          // 2. Gravar perfil no Firestore com ID automático (add)
-          await usuariosRef.add({
-            usu_nome: nome,
-            usu_email: email,
-            usu_whatsapp: whatsapp,
-            usu_admin: adminCheck.checked,
-            usu_primeiro_acesso: true,
-            usu_uid: novoUid,
-            usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
-            usu_id_responsavel: usuarioLogadoDocId || null
-          });
-
-          // 3. Voltar o login para o admin
-          if (adminEmail && adminSenha) {
-            try {
-              await auth.signInWithEmailAndPassword(adminEmail, adminSenha);
-            } catch (e) {
-              console.error("Falha ao restaurar sessão do admin:", e);
-              mostrarStatus("Usuário criado, mas a sessão do admin foi perdida. Faça login novamente.", "error");
-              return;
-            }
-          }
-
-          mostrarStatus("Usuário incluído com sucesso. Senha padrão: 123456", "success");
-        }
-
-        nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
-        adminCheck.checked = false;
-        nomeCount.textContent = "0"; emailCount.textContent = "0";
-        await carregarUsuarios();
-      } catch (err) {
-        console.error(err);
-        mostrarStatus("Erro ao salvar: " + traduzErro(err.code || err.message), "error");
-      } finally {
-        salvarBtn.disabled = false;
-        salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
+  async function carregarUsuarios() {
+    tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Carregando...</td></tr>';
+    try {
+      const snap = await usuariosRef.orderBy("usu_nome").get();
+      if (snap.empty) {
+        tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
+        return;
       }
+      let html = "";
+      snap.forEach(d => {
+        const u = d.data();
+        const igr = igrejasCache[u.usu_igr_id];
+        const igrLabel = igr ? igr.nome : (u.usu_igr_id ? "(igreja não encontrada)" : "—");
+        html += `<tr>
+          <td>${escapeHtml(u.usu_nome ?? "")}</td>
+          <td>${escapeHtml(u.usu_email ?? "")}</td>
+          <td>${escapeHtml(u.usu_whatsapp ?? "")}</td>
+          <td>${escapeHtml(igrLabel)}</td>
+          <td class="admin-cell"><input type="checkbox" class="admin-toggle" data-id="${escapeHtml(d.id)}" ${u.usu_admin ? "checked" : ""}></td>
+          <td><div class="actions">
+            <button type="button" class="btn-edit" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}" data-email="${escapeHtml(u.usu_email??"")}" data-whats="${escapeHtml(u.usu_whatsapp??"")}" data-admin="${u.usu_admin?1:0}" data-igreja="${escapeHtml(u.usu_igr_id??"")}">Editar</button>
+            <button type="button" class="btn-danger" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}">Excluir</button>
+          </div></td>
+        </tr>`;
+      });
+      tabelaBody.innerHTML = html;
+      tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
+      tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
+      tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
+    } catch (err) {
+      tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Erro ao carregar.</td></tr>';
+      mostrarStatus("Erro: " + err.message, "error");
     }
+  }
 
-    function traduzErro(code) {
-      switch (code) {
-        case "auth/email-already-in-use": return "Este e-mail já está cadastrado.";
-        case "auth/invalid-email": return "E-mail inválido.";
-        case "auth/weak-password": return "Senha padrão rejeitada pelo Firebase (muito fraca).";
-        case "permission-denied": return "Sem permissão para gravar no Firestore.";
-        default: return code || "Erro desconhecido.";
-      }
-    }
+  async function salvar(e) {
+    if (e) e.preventDefault();
+    const erro = validar();
+    if (erro) { mostrarStatus(erro, "error"); return; }
 
-    function iniciarEdicao(d) {
-      editandoId = d.id;
-      nomeInput.value = d.nome;
-      emailInput.value = d.email;
-      emailInput.disabled = true;
-      whatsappInput.value = d.whats;
-      adminCheck.checked = d.admin === "1";
-      nomeCount.textContent = d.nome.length;
-      emailCount.textContent = d.email.length;
-      salvarBtn.textContent = "Salvar";
-      cancelarBtn.style.display = "inline-block";
-      mostrarStatus(`Editando: ${d.nome}`, "info");
-    }
+    salvarBtn.disabled = true;
+    salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
 
-    function sairModoEdicao() {
-      editandoId = null;
-      nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
-      emailInput.disabled = false;
-      adminCheck.checked = false;
-      nomeCount.textContent = "0"; emailCount.textContent = "0";
-      salvarBtn.textContent = "Incluir";
-      cancelarBtn.style.display = "none";
-    }
+    const nome = nomeInput.value.trim();
+    const email = emailInput.value.trim();
+    const whatsapp = whatsappInput.value.trim();
+    const igrejaId = igrejaSelect.value;
 
-    async function toggleAdmin(id, valor) {
-      try {
-        if (!usuarioLogadoDocId) {
-          usuarioLogadoDocId = await obterIdUsuarioLogado();
-        }
-        await usuariosRef.doc(id).update({
-          usu_admin: valor,
+    try {
+      if (editandoId) {
+        if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
+        await usuariosRef.doc(editandoId).update({
+          usu_nome: nome,
+          usu_whatsapp: whatsapp,
+          usu_igr_id: igrejaId,
+          usu_admin: adminCheck.checked,
+          usu_primeiro_acesso: true,
           usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
           usu_id_responsavel: usuarioLogadoDocId || null
         });
-        mostrarStatus(valor ? "Usuário promovido a admin." : "Permissão de admin removida.", "success");
-      } catch (err) {
-        console.error(err);
-        mostrarStatus("Erro ao atualizar admin: " + err.message, "error");
-        const cb = tabelaBody.querySelector(`.admin-toggle[data-id="${CSS.escape(id)}"]`);
-        if (cb) cb.checked = !valor;
-      }
-    }
-
-    async function excluirUsuario(id, nome) {
-      if (!confirm(`Excluir o usuário "${nome}"?\n\nA conta de autenticação continuará existindo (exclusão de conta Auth exige Admin SDK).`)) return;
-      try {
-        await usuariosRef.doc(id).delete();
-        mostrarStatus("Usuário excluído do Firestore.", "success");
-        if (editandoId === id) sairModoEdicao();
+        mostrarStatus("Usuário alterado.", "success");
+        sairModoEdicao();
         await carregarUsuarios();
-      } catch (err) {
-        mostrarStatus("Erro ao excluir: " + err.message, "error");
-      }
-    }
-
-    salvarBtn.addEventListener("click", salvar);
-    cancelarBtn.addEventListener("click", () => { sairModoEdicao(); mostrarStatus("Cancelado.", "info"); });
-    nomeInput.addEventListener("input", () => nomeCount.textContent = nomeInput.value.length);
-    emailInput.addEventListener("input", () => emailCount.textContent = emailInput.value.length);
-    whatsappInput.addEventListener("input", () => { whatsappInput.value = formatarWhatsapp(whatsappInput.value); });
-
-    // ===== Proteger a página: só carrega se estiver logado =====
-    auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        usuarioLogadoDocId = await obterIdUsuarioLogado();
-        carregarUsuarios();
       } else {
-        tabelaBody.innerHTML = '<tr><td colspan="5" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
+        const cred = await secondaryAuth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
+        const novoUid = cred.user.uid;
+        await secondaryAuth.signOut();
+
+        if (ehPrimeiroAdmin) {
+          await auth.signInWithEmailAndPassword(email, SENHA_PADRAO);
+        } else if (!usuarioLogadoDocId) {
+          usuarioLogadoDocId = await obterIdUsuarioLogado();
+        }
+
+        await usuariosRef.doc(novoUid).set({
+          usu_nome: nome,
+          usu_email: email,
+          usu_whatsapp: whatsapp,
+          usu_igr_id: igrejaId,
+          usu_admin: adminCheck.checked,
+          usu_primeiro_acesso: true,
+          usu_uid: novoUid,
+          usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+          usu_id_responsavel: ehPrimeiroAdmin ? null : (usuarioLogadoDocId || null)
+        });
+
+        if (ehPrimeiroAdmin) {
+          ehPrimeiroAdmin = false;
+          adminCheck.disabled = false;
+          if (avisoArea) avisoArea.innerHTML = "";
+          usuarioLogadoDocId = novoUid;
+          sessionStorage.setItem('usuarioLogado', JSON.stringify({ docId: novoUid, email: email, admin: true }));
+        }
+
+        mostrarStatus("Usuário incluído! Senha padrão: 123456", "success");
+        sairModoEdicao();
+        nomeInput.focus();
+        await carregarUsuarios();
       }
-    });
-  </script>
+    } catch (err) {
+      const msgs = {
+        "auth/email-already-in-use": "Este e-mail já está cadastrado.",
+        "auth/invalid-email": "E-mail inválido.",
+        "auth/weak-password": "Senha padrão rejeitada pelo Firebase.",
+        "permission-denied": "Sem permissão para gravar no Firestore."
+      };
+      mostrarStatus("Erro: " + (msgs[err.code] || err.message), "error");
+    } finally {
+      salvarBtn.disabled = false;
+      salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
+    }
+  }
+
+  function iniciarEdicao(d) {
+    editandoId = d.id;
+    nomeInput.value = d.nome;
+    emailInput.value = d.email;
+    emailInput.disabled = true;
+    whatsappInput.value = d.whats;
+    igrejaSelect.value = d.igreja || "";
+    adminCheck.checked = d.admin === "1";
+    nomeCount.textContent = d.nome.length;
+    emailCount.textContent = d.email.length;
+    salvarBtn.textContent = "Salvar";
+    cancelarBtn.style.display = "inline-block";
+    mostrarStatus(`Editando: ${d.nome}`, "info");
+  }
+
+  function sairModoEdicao() {
+    editandoId = null;
+    nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
+    igrejaSelect.value = "";
+    emailInput.disabled = false;
+    adminCheck.checked = false;
+    nomeCount.textContent = "0"; emailCount.textContent = "0";
+    salvarBtn.textContent = "Incluir";
+    cancelarBtn.style.display = "none";
+  }
+
+  async function toggleAdmin(id, valor) {
+    try {
+      if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
+      await usuariosRef.doc(id).update({
+        usu_admin: valor,
+        usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+        usu_id_responsavel: usuarioLogadoDocId || null
+      });
+      mostrarStatus(valor ? "Promovido a admin." : "Admin removido.", "success");
+    } catch (err) {
+      mostrarStatus("Erro: " + err.message, "error");
+      const cb = tabelaBody.querySelector(`.admin-toggle[data-id="${CSS.escape(id)}"]`);
+      if (cb) cb.checked = !valor;
+    }
+  }
+
+  async function excluirUsuario(id, nome) {
+    if (!confirm(`Excluir o usuário "${nome}"?`)) return;
+    try {
+      await usuariosRef.doc(id).delete();
+      mostrarStatus("Usuário excluído.", "success");
+      if (editandoId === id) sairModoEdicao();
+      await carregarUsuarios();
+    } catch (err) {
+      mostrarStatus("Erro ao excluir: " + err.message, "error");
+    }
+  }
+
+  salvarBtn.addEventListener("click", salvar);
+  cancelarBtn.addEventListener("click", () => { sairModoEdicao(); mostrarStatus("Cancelado.", "info"); });
+  nomeInput.addEventListener("input", () => nomeCount.textContent = nomeInput.value.length);
+  emailInput.addEventListener("input", () => emailCount.textContent = emailInput.value.length);
+  whatsappInput.addEventListener("input", () => {
+    whatsappInput.value = formatarWhatsapp(whatsappInput.value);
+  });
+
+  // ===== Inicialização =====
+  async function inicializar() {
+    try {
+      const adminsSnap = await usuariosRef.limit(1).get();
+      if (adminsSnap.empty) {
+        ehPrimeiroAdmin = true;
+        if (avisoArea) {
+          avisoArea.innerHTML = `<div class="aviso-box">
+            ⚠️ <strong>Primeiro acesso ao sistema!</strong><br>
+            Nenhum usuário cadastrado. Você está criando o administrador principal.
+          </div>`;
+        }
+        adminCheck.checked = true;
+        adminCheck.disabled = true;
+        // Carrega igrejas mesmo no primeiro admin
+        await carregarIgrejas();
+        return;
+      }
+
+      usuarioLogadoDocId = await obterIdUsuarioLogado();
+      await carregarIgrejas();
+      await carregarUsuarios();
+
+    } catch (err) {
+      console.error(err);
+      mostrarStatus("Erro ao verificar usuários: " + err.message, "error");
+    }
+  }
+
+  inicializar();
+</script>
 </body>
 </html>

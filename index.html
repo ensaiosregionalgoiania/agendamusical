@@ -151,6 +151,7 @@
         <!--<a class="menu-link" data-page="local" data-href="local.html">Local</a>-->
         <a class="menu-link" data-page="tipo" data-href="tipo.html">Tipo de Reunião</a>
         <a class="menu-link" data-page="hora" data-href="hora.html">Hora Ensaio</a>
+        <a class="menu-link" data-page="feriadomunicipal" data-href="feriadomunicipal.html">Feriado Municipal</a>
         <span class="spacer"></span>
         <span class="user-info" id="userInfo"></span>
         <button class="btn-logout" id="logoutBtn">Sair</button>
@@ -382,46 +383,54 @@
             if (e.key === 'Enter') document.getElementById('password').focus();
         });
 
-        // ===== Observar estado de autenticação =====
-        auth.onAuthStateChanged(async (user) => {
-            if (user) {
-                try {
-                    const usuarioDoc = await buscarPerfilUsuario(user);
 
-                    if (!usuarioDoc) {
-                        await auth.signOut();
-                        abrirLogin();
-                        mostrarMensagem('❌ Usuário sem perfil cadastrado.', 'erro');
-                        return;
-                    }
 
-                    const dados = usuarioDoc.data();
 
-                    if (dados.usu_primeiro_acesso === true) {
-                        window.location.href = 'primeiro_acesso.html';
-                        return;
-                    }
+auth.onAuthStateChanged(async (user) => {
+    // ===== Flag: se estamos no meio de um cadastro de usuário, não faz nada =====
+    if (sessionStorage.getItem('criandoUsuario') === '1') {
+        console.log('Flag criandoUsuario ativa: ignorando onAuthStateChanged.');
+        return;
+    }
 
-                    sessionStorage.setItem('usuarioLogado', JSON.stringify({
-                        uid: user.uid,
-                        docId: usuarioDoc.id,
-                        email: user.email,
-                        nome: dados.usu_nome || 'Usuário',
-                        admin: dados.usu_admin === true
-                    }));
+    if (user) {
+        try {
+            const usuarioDoc = await buscarPerfilUsuario(user);
 
-                    abrirApp(user, dados);
-
-                } catch (error) {
-                    console.error('Erro:', error);
-                    await auth.signOut();
-                    abrirLogin();
-                    mostrarMensagem('❌ Erro ao verificar permissões: ' + error.message, 'erro');
-                }
-            } else {
+            if (!usuarioDoc) {
+                await auth.signOut();
                 abrirLogin();
+                mostrarMensagem('❌ Usuário sem perfil cadastrado.', 'erro');
+                return;
             }
-        });
+
+            const dados = usuarioDoc.data();
+
+            if (dados.usu_primeiro_acesso === true) {
+                window.location.href = 'primeiro_acesso.html';
+                return;
+            }
+
+            sessionStorage.setItem('usuarioLogado', JSON.stringify({
+                uid: user.uid,
+                docId: usuarioDoc.id,
+                email: user.email,
+                nome: dados.usu_nome || 'Usuário',
+                admin: dados.usu_admin === true
+            }));
+
+            abrirApp(user, dados);
+
+        } catch (error) {
+            console.error('Erro:', error);
+            await auth.signOut();
+            abrirLogin();
+            mostrarMensagem('❌ Erro ao verificar permissões: ' + error.message, 'erro');
+        }
+    } else {
+        abrirLogin();
+    }
+});
 
         // ===== Menu: clicar para navegar =====
         document.querySelectorAll('.menu-link').forEach(link => {
@@ -436,7 +445,7 @@
             await auth.signOut();
             abrirLogin();
         });
-//vamos criar a pagina hora.html, similar as demais gravando a colecao hora, que ainda nao foi criada com os campos  o hor_hora(digitado na tela, com o formato HH:MM) , hor_data_atualizacao e hor_id_responsavel    
+
 </script>
 </body>
 </html>
