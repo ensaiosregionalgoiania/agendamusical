@@ -84,6 +84,38 @@
   border-color: #2563eb;
 }
 .dia-ensaio-regional:hover { background-color: #1d4ed8; }
+/* Feriado nacional — vermelho */
+.dia-feriado { color: var(--destructive); font-weight: 700; }
+
+/* Ponto facultativo nacional — vermelho */
+.dia-ponto-facultativo { color: var(--destructive); font-weight: 600; }
+
+/* Ensaio local — círculo verde, fonte branca (sugestão) */
+.dia-ensaio-local {
+  background-color: #16a34a;
+  color: #ffffff;
+  font-weight: 600;
+  border-color: #16a34a;
+}
+.dia-ensaio-local:hover { background-color: #15803d; }
+
+  /* Ensaio regional — círculo azul, fonte branca */
+.dia-ensaio-regional {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  border-color: #2563eb;
+}
+.dia-ensaio-regional:hover { background-color: #1d4ed8; }
+
+/* Reunião — círculo roxo, fonte branca */
+.dia-reuniao {
+  background-color: #7c3aed;
+  color: #ffffff;
+  font-weight: 600;
+  border-color: #7c3aed;
+}
+.dia-reuniao:hover { background-color: #6d28d9; }
 
 </style>
 </head>
@@ -146,51 +178,31 @@
         </div>
       </section>
 
-      <!-- SEÇÃO REUNIÕES MINISTERIAIS -->
-      <section id="secao-reunioes" class="hidden-section">
-        <div class="border-b border-border bg-secondary/50">
-          <div class="mx-auto max-w-6xl px-4 py-8">
-            <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Reuniões Ministeriais da Música</h1>
-            <p class="mt-2 max-w-3xl text-muted-foreground">Programação 2027 – Regional Goiânia.</p>
-          </div>
-        </div>
-        <div class="mx-auto max-w-6xl space-y-8 px-4 py-8">
-          <section aria-label="REUNIÕES TRIMESTRAIS – CENTRAL (Parque Amazônia)" class="overflow-hidden rounded-md border border-foreground/70">
-            <h2 class="bg-secondary px-4 py-3 text-lg font-bold text-primary">REUNIÕES TRIMESTRAIS – CENTRAL (Parque Amazônia)</h2>
-            <table class="w-full text-sm">
-              <thead class="bg-muted"><tr><th scope="col" class="px-2 py-3 text-left sm:px-4">Data</th><th scope="col" class="px-2 py-3 text-left sm:px-4">Horário</th><th scope="col" class="px-2 py-3 text-left sm:px-4">Público-Alvo</th></tr></thead>
-              <tbody>
-                <tr class="border-t border-border"><td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">26/02</td><td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">19:30</td><td class="px-2 py-3 leading-relaxed sm:px-4">Ministério de Anciães que Assistem à Música – Encarregados Regionais – Examinadoras – Secretaria Regional</td></tr>
-                <tr class="border-t border-border"><td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">28/05</td><td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">19:30</td><td class="px-2 py-3 leading-relaxed sm:px-4">Ministério de Anciães que Assistem à Música – Encarregados Regionais – Examinadoras – Secretaria Regional</td></tr>
-            <tr class="border-t border-border"><td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">27/08</td><td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">19:30</td><td class="px-2 py-3 leading-relaxed sm:px-4">Ministério de Anciães que Assistem à Música – Encarregados Regionais – Examinadoras – Secretaria Regional</td></tr>
-                <tr class="border-t border-border"><td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">15/11</td><td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">08:30</td><td class="px-2 py-3 leading-relaxed sm:px-4">Ministério de Anciães que Assistem à Música – Encarregados Regionais – Examinadoras – Secretaria Regional</td></tr>
-              </tbody>
-            </table>
-          </section>
-          <section aria-label="REUNIÃO VIRTUAL (ONLINE)" class="overflow-hidden rounded-md border border-foreground/70">
-            <h2 class="bg-secondary px-4 py-3 text-lg font-bold text-primary">REUNIÃO VIRTUAL (ONLINE)</h2>
-            <table class="w-full text-sm">
-              <thead class="bg-muted"><tr><th scope="col" class="px-2 py-3 text-left sm:px-4">Data</th><th scope="col" class="px-2 py-3 text-left sm:px-4">Horário</th><th scope="col" class="px-2 py-3 text-left sm:px-4">Público-Alvo</th></tr></thead>
-              <tbody>
-                <tr class="border-t border-border"><td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">02/05</td><td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">09:00</td><td class="px-2 py-3 leading-relaxed sm:px-4">Ministério de Anciães que Assistem à Música – Encarregados Regionais – Examinadoras – Encarregados Locais – Secretaria Regional</td></tr>
-              </tbody>
-            </table>
-          </section>
-        </div>
-      </section>
+<!-- SEÇÃO REUNIÕES MINISTERIAIS -->
+<section id="secao-reunioes" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Reuniões Ministeriais da Música</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Programação 2027 – Regional Goiânia.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl space-y-8 px-4 py-8">
+    <div id="reunioesContainer"></div>
+  </div>
+</section>
 
-      <!-- SEÇÃO ENSAIOS REGIONAIS -->
-      <section id="secao-ensaios-regionais" class="hidden-section">
-        <div class="border-b border-border bg-secondary/50">
-          <div class="mx-auto max-w-6xl px-4 py-8">
-            <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Ensaios Regionais – Regional Goiânia</h1>
-            <p class="mt-2 max-w-3xl text-muted-foreground">Calendário de Ensaios Regionais – 2027. Datas em vermelho caem em feriado.</p>
-          </div>
-        </div>
-        <div class="mx-auto max-w-6xl px-4 py-8">
-          <div id="ensaiosRegionaisContainer" class="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
-        </div>
-      </section>
+<!-- SEÇÃO ENSAIOS REGIONAIS -->
+<section id="secao-ensaios-regionais" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Ensaios Regionais – Regional Goiânia</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Calendário de Ensaios Regionais – 2027. Datas em vermelho caem em feriado.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <div id="ensaiosRegionaisContainer" class="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
+  </div>
+</section>
 
       <!-- SEÇÃO ENSAIOS LOCAIS -->
       <section id="secao-ensaios-locais" class="hidden-section">
@@ -302,8 +314,14 @@ const firebaseConfig = {
 if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const feriadosMunicipaisRef = db.collection("feriadomunicipal");
-const ensaiosRegionaisRef = db.collection("ensaioregional");
-const igrejasRef = db.collection("igreja");
+const ensaiosRegionaisRef  = db.collection("ensaioregional");
+const ensaiosLocaisRef     = db.collection("ensaiolocal");
+const igrejasRef           = db.collection("igreja");
+const horasRef             = db.collection("hora");
+const reunioesRef          = db.collection("reuniao");
+const tiposReuniaoRef      = db.collection("tiporeuniao");
+const reuniaoPublicoAlvoRef = db.collection("reuniaopublicoalvo");
+const publicoAlvoRef        = db.collection("publicoalvo");
 
 // ===== Navegação entre seções =====
 function mostrarSecao(secao) {
@@ -372,7 +390,7 @@ const FERIADOS_NACIONAIS_FIXOS = [
 const PONTOS_FACULTATIVOS_MANUAIS = [];
 
 // ===== Feriados municipais/estaduais (carregados do Firestore) =====
-let FERIADOS_MUNICIPAIS = []; // { mes, dia, nome, tipo }
+let FERIADOS_MUNICIPAIS = [];
 
 async function carregarFeriadosMunicipais() {
   try {
@@ -381,21 +399,12 @@ async function carregarFeriadosMunicipais() {
     snap.forEach(d => {
       const f = d.data();
       if (!f.fermun_data || !f.fermun_descricao) return;
-
-      // fer mun_data no formato DD/MM (sem ano)
       const partes = String(f.fermun_data).split('/');
       if (partes.length !== 2) return;
-
       const dia = Number(partes[0]);
       const mes = Number(partes[1]);
       if (!dia || !mes) return;
-
-      FERIADOS_MUNICIPAIS.push({
-        mes,
-        dia,
-        nome: f.fermun_descricao,
-        tipo: 'municipal'
-      });
+      FERIADOS_MUNICIPAIS.push({ mes, dia, nome: f.fermun_descricao, tipo: 'municipal' });
     });
   } catch (err) {
     console.error('Erro ao carregar feriados municipais:', err);
@@ -403,50 +412,62 @@ async function carregarFeriadosMunicipais() {
   }
 }
 
-// ===== Ensaios regionais (carregados do Firestore) =====
-// Mapa: { "mes-dia": [ { hora, igreja }, ... ] }
-let ENSAIOS_REGIONAIS_CALENDARIO = {};
-
-function parseDataDDMMAAAA(str) {
-  // espera "DD/MM/AAAA"
-  const partes = String(str || '').split('/');
-  if (partes.length !== 3) return null;
-  const dia = Number(partes[0]);
-  const mes = Number(partes[1]);
-  const ano = Number(partes[2]);
-  if (!dia || !mes || !ano) return null;
-  return { dia, mes, ano };
+// ===== Parser de data genérico =====
+function parseDataGenerica(str) {
+  const s = String(str || '').trim();
+  let partes = s.split('/');
+  if (partes.length === 3) {
+    const dia = Number(partes[0]);
+    const mes = Number(partes[1]);
+    const ano = Number(partes[2]);
+    if (dia && mes && ano) return { dia, mes, ano };
+  }
+  partes = s.split('-');
+  if (partes.length === 3) {
+    const ano = Number(partes[0]);
+    const mes = Number(partes[1]);
+    const dia = Number(partes[2]);
+    if (dia && mes && ano) return { dia, mes, ano };
+  }
+  return null;
 }
+
+function formatarDataBR(str) {
+  const s = String(str || '').trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+  const p = s.split('-');
+  if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
+  return s;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== Ensaios regionais (calendário) =====
+let ENSAIOS_REGIONAIS_CALENDARIO = {};
 
 async function carregarEnsaiosRegionaisCalendario() {
   try {
-    // 1) Busca igrejas para montar cache de nomes
     const igrejasSnap = await igrejasRef.get();
     const igrejasCache = {};
     igrejasSnap.forEach(d => {
       const ig = d.data();
-      const nome = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
-      igrejasCache[d.id] = nome;
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
     });
 
-    // 2) Busca ensaios regionais
     const snap = await ensaiosRegionaisRef.get();
     ENSAIOS_REGIONAIS_CALENDARIO = {};
 
     snap.forEach(d => {
       const e = d.data();
-      const parsed = parseDataDDMMAAAA(e.ensreg_data);
+      const parsed = parseDataGenerica(e.ensreg_data);
       if (!parsed) return;
       if (parsed.ano !== ANO) return;
-
       const chave = `${parsed.mes}-${parsed.dia}`;
       const igrejaNome = igrejasCache[e.ensreg_igreja_id] || "(igreja não encontrada)";
-
       if (!ENSAIOS_REGIONAIS_CALENDARIO[chave]) ENSAIOS_REGIONAIS_CALENDARIO[chave] = [];
-      ENSAIOS_REGIONAIS_CALENDARIO[chave].push({
-        hora: e.ensreg_hora || "",
-        igreja: igrejaNome
-      });
+      ENSAIOS_REGIONAIS_CALENDARIO[chave].push({ hora: e.ensreg_hora || "", igreja: igrejaNome });
     });
 
     Object.values(ENSAIOS_REGIONAIS_CALENDARIO).forEach(lista => {
@@ -458,15 +479,145 @@ async function carregarEnsaiosRegionaisCalendario() {
   }
 }
 
+// ===== Ensaios locais (calendário) =====
+let ENSAIOS_LOCAIS_CALENDARIO = {};
+
+function mesesPorPeriodicidade(periodicidade) {
+  switch (String(periodicidade || '').toUpperCase()) {
+    case 'T':   return [1,2,3,4,5,6,7,8,9,10,11,12];
+    case 'I':   return [1,3,5,7,9,11];
+    case 'P':   return [2,4,6,8,10,12];
+    case '3M1': return [1,4,7,10];
+    case '3M2': return [2,5,8,11];
+    case '3M3': return [3,6,9,12];
+    default:    return [];
+  }
+}
+
+function diasNoMes(ano, mes) { return new Date(ano, mes, 0).getDate(); }
+
+function calcularDiaDoMes(ano, mes, diaSemana, semana) {
+  const primeiro = new Date(ano, mes - 1, 1);
+  const primeiroDiaSemana = primeiro.getDay();
+  const offset = (diaSemana - primeiroDiaSemana + 7) % 7;
+  const diaBase = 1 + offset;
+  if (semana === 1) return diaBase <= diasNoMes(ano, mes) ? diaBase : null;
+  if (semana >= 2 && semana <= 4) {
+    const dia = diaBase + (semana - 1) * 7;
+    return dia <= diasNoMes(ano, mes) ? dia : null;
+  }
+  if (semana === 5) {
+    const dia5 = diaBase + 4 * 7;
+    if (dia5 <= diasNoMes(ano, mes)) return dia5;
+    const dia4 = diaBase + 3 * 7;
+    return dia4 <= diasNoMes(ano, mes) ? dia4 : null;
+  }
+  return null;
+}
+
+async function carregarEnsaiosLocaisCalendario() {
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = {
+        nome: ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id,
+        cidade: ig.igr_cidade || ig.igreja_cidade || ig.cidade || ""
+      };
+    });
+
+    const horasSnap = await horasRef.get();
+    const horasCache = {};
+    horasSnap.forEach(d => {
+      const h = d.data();
+      horasCache[d.id] = h.hor_hora || "";
+    });
+
+    const snap = await ensaiosLocaisRef.get();
+    ENSAIOS_LOCAIS_CALENDARIO = {};
+
+    snap.forEach(d => {
+      const e = d.data();
+      const diaSemana = Number(e.ensloc_dia_semana);
+      const semana = Number(e.ensloc_semana);
+      const periodicidade = e.ensloc_periodicidade;
+      if (isNaN(diaSemana) || diaSemana < 0 || diaSemana > 6) return;
+      if (isNaN(semana) || semana < 1 || semana > 5) return;
+      const meses = mesesPorPeriodicidade(periodicidade);
+      if (!meses.length) return;
+
+      const hora = horasCache[e.ensloc_hora] || "";
+      const igreja = igrejasCache[e.ensloc_igreja_id] || { nome: "(local não encontrado)", cidade: "" };
+
+      meses.forEach(mes => {
+        const dia = calcularDiaDoMes(ANO, mes, diaSemana, semana);
+        if (!dia) return;
+        const chave = `${mes}-${dia}`;
+        if (!ENSAIOS_LOCAIS_CALENDARIO[chave]) ENSAIOS_LOCAIS_CALENDARIO[chave] = [];
+        ENSAIOS_LOCAIS_CALENDARIO[chave].push({ hora, nome: igreja.nome, cidade: igreja.cidade });
+      });
+    });
+
+    Object.values(ENSAIOS_LOCAIS_CALENDARIO).forEach(lista => {
+      lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    });
+  } catch (err) {
+    console.error('Erro ao carregar ensaios locais:', err);
+    ENSAIOS_LOCAIS_CALENDARIO = {};
+  }
+}
+
+// ===== Reuniões (calendário) =====
+let REUNIOES_CALENDARIO = {};
+
+async function carregarReunioesCalendario() {
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
+    });
+
+    const tiposSnap = await tiposReuniaoRef.get();
+    const tiposCache = {};
+    tiposSnap.forEach(d => {
+      const t = d.data();
+      tiposCache[d.id] = t.tipreu_nome || t.tipo_nome || t.nome || t.tipreu_descricao || d.id;
+    });
+
+    const snap = await reunioesRef.get();
+    REUNIOES_CALENDARIO = {};
+
+    snap.forEach(d => {
+      const r = d.data();
+      const data = parseDataGenerica(r.reu_data);
+      if (!data) return;
+      if (data.ano !== ANO) return;
+      const chave = `${data.mes}-${data.dia}`;
+      const igrejaNome = igrejasCache[r.reu_igreja] || "(igreja não encontrada)";
+      const tipoNome = tiposCache[r.reu_tipreu_id] || "";
+      if (!REUNIOES_CALENDARIO[chave]) REUNIOES_CALENDARIO[chave] = [];
+      REUNIOES_CALENDARIO[chave].push({ hora: r.reu_hora || "", igreja: igrejaNome, tipo: tipoNome });
+    });
+
+    Object.values(REUNIOES_CALENDARIO).forEach(lista => {
+      lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    });
+  } catch (err) {
+    console.error('Erro ao carregar reuniões:', err);
+    REUNIOES_CALENDARIO = {};
+  }
+}
+
 // ===== Monta a estrutura FERIADOS do ano =====
 function montarFeriadosDoAno(ano) {
   const feriados = {};
-
   function adicionar(mes, dia, nome, tipo) {
     if (!feriados[mes]) feriados[mes] = {};
     feriados[mes][dia] = { nome, tipo };
   }
-
   FERIADOS_NACIONAIS_FIXOS.forEach(f => adicionar(f.mes, f.dia, f.nome, 'nacional'));
 
   const pascoa = calcularPascoa(ano);
@@ -474,7 +625,6 @@ function montarFeriadosDoAno(ano) {
   const carnavalTerca   = somarDias(pascoa, -47);
   const sextaSanta      = somarDias(pascoa, -2);
   const corpusChristi   = somarDias(pascoa, 60);
-
   adicionar(carnavalSegunda.getMonth() + 1, carnavalSegunda.getDate(), 'Carnaval (segunda-feira)', 'ponto-facultativo');
   adicionar(carnavalTerca.getMonth() + 1,   carnavalTerca.getDate(),   'Carnaval (terça-feira)',   'ponto-facultativo');
   adicionar(sextaSanta.getMonth() + 1,      sextaSanta.getDate(),      'Paixão de Cristo',         'nacional');
@@ -482,51 +632,45 @@ function montarFeriadosDoAno(ano) {
 
   FERIADOS_MUNICIPAIS.forEach(f => adicionar(f.mes, f.dia, f.nome, f.tipo));
   PONTOS_FACULTATIVOS_MANUAIS.forEach(f => adicionar(f.mes, f.dia, f.nome, 'ponto-facultativo'));
-
   return feriados;
 }
 
 let FERIADOS = {};
 
-// ===== Renderizar os 12 meses =====
+// ===== Renderizar os 12 meses (calendário) =====
 function renderizarMeses() {
   const container = document.getElementById('mesesContainer');
   let html = '';
-
   for (let mes = 1; mes <= 12; mes++) {
     const primeiroDia = new Date(ANO, mes - 1, 1).getDay();
-    const diasNoMes = new Date(ANO, mes, 0).getDate();
-
+    const diasNoMesQtd = new Date(ANO, mes, 0).getDate();
     html += `<div class="h-fit overflow-hidden rounded-md border border-foreground/70">`;
     html += `<h3 class="bg-primary py-1.5 text-center text-base font-bold text-primary-foreground">${MESES[mes-1]} ${ANO}</h3>`;
     html += `<div class="grid grid-cols-7 bg-secondary text-center text-xs font-medium">`;
     DIAS_SEMANA.forEach(d => html += `<span class="py-1 text-[0.7rem] font-semibold">${d}</span>`);
     html += `</div><div class="grid grid-cols-7 p-1">`;
-
     for (let i = 0; i < primeiroDia; i++) html += `<span></span>`;
-
-    for (let dia = 1; dia <= diasNoMes; dia++) {
+    for (let dia = 1; dia <= diasNoMesQtd; dia++) {
       const feriado = FERIADOS[mes] && FERIADOS[mes][dia];
       const chave = `${mes}-${dia}`;
-      const ensaios = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
-
+      const ensaiosRegionais = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
+      const ensaiosLocais = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
+      const reunioes = REUNIOES_CALENDARIO[chave] || [];
       let classes = 'dia-btn';
       if (feriado) {
         if (feriado.tipo === 'nacional') classes += ' dia-feriado';
         else if (feriado.tipo === 'ponto-facultativo') classes += ' dia-ponto-facultativo';
         else if (feriado.tipo === 'estadual' || feriado.tipo === 'municipal') classes += ' dia-feriado';
       }
-      if (ensaios.length) classes += ' dia-ensaio-regional';
-
+      if (ensaiosLocais.length) classes += ' dia-ensaio-local';
+      if (ensaiosRegionais.length) classes += ' dia-ensaio-regional';
+      if (reunioes.length) classes += ' dia-reuniao';
       html += `<button type="button" aria-label="${dia} de ${MESES[mes-1]}" aria-pressed="false" class="${classes}" data-dia="${dia}" data-mes="${mes}">${dia}</button>`;
     }
-
-    const totalCelulas = primeiroDia + diasNoMes;
+    const totalCelulas = primeiroDia + diasNoMesQtd;
     const restantes = (7 - (totalCelulas % 7)) % 7;
     for (let i = 0; i < restantes; i++) html += `<span></span>`;
     html += `</div>`;
-
-    // Lista de feriados/pontos facultativos do mês
     const feriadosMes = FERIADOS[mes] || {};
     const chaves = Object.keys(feriadosMes).map(Number).sort((a,b) => a - b);
     if (chaves.length) {
@@ -544,17 +688,15 @@ function renderizarMeses() {
       });
       html += `</ul>`;
     }
-
     html += `</div>`;
   }
-
   container.innerHTML = html;
   container.querySelectorAll('button[data-dia]').forEach(btn => {
     btn.addEventListener('click', () => selecionarDia(Number(btn.dataset.mes), Number(btn.dataset.dia)));
   });
 }
 
-// ===== Selecionar dia e atualizar painel =====
+// ===== Selecionar dia =====
 function selecionarDia(mes, dia) {
   document.querySelectorAll('#mesesContainer .dia-btn').forEach(b => {
     b.setAttribute('aria-pressed', 'false');
@@ -570,22 +712,19 @@ function selecionarDia(mes, dia) {
   const painel = document.getElementById('painelDia');
   let html = '';
 
-  // Feriado do dia
   const feriado = FERIADOS[mes] && FERIADOS[mes][dia];
   if (feriado) {
     const sufixo = feriado.tipo === 'nacional' ? 'Nacional'
       : feriado.tipo === 'ponto-facultativo' ? 'Ponto facultativo - Nacional'
-      : feriado.tipo === 'estadual' ? 'Estadual'
-      : 'Municipal';
+      : feriado.tipo === 'estadual' ? 'Estadual' : 'Municipal';
     html += `<p class="font-semibold text-destructive">${feriado.nome} <span class="font-normal">· ${sufixo}</span></p>`;
   }
 
-  // Ensaios regionais do dia
   const chave = `${mes}-${dia}`;
-  const ensaios = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
-  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Ensaios regionais (${ensaios.length})</h3>`;
-  if (ensaios.length) {
-    html += `<ul>` + ensaios.map(e =>
+  const ensaiosRegionais = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
+  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Ensaios regionais (${ensaiosRegionais.length})</h3>`;
+  if (ensaiosRegionais.length) {
+    html += `<ul>` + ensaiosRegionais.map(e =>
       `<li class="flex gap-3 border-b border-border py-1.5 last:border-0"><span class="w-11 shrink-0 font-semibold tabular-nums">${e.hora}</span><span class="min-w-0">${e.igreja}</span></li>`
     ).join('') + `</ul>`;
   } else {
@@ -593,65 +732,210 @@ function selecionarDia(mes, dia) {
   }
   html += `</div>`;
 
-  // Ensaios locais (continua vazio por enquanto)
-  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Ensaios locais (0)</h3><p class="text-muted-foreground">Nenhum neste dia.</p></div>`;
+  const ensaiosLocais = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
+  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Ensaios locais (${ensaiosLocais.length})</h3>`;
+  if (ensaiosLocais.length) {
+    html += `<ul>` + ensaiosLocais.map(l =>
+      `<li class="flex gap-3 border-b border-border py-1.5 last:border-0"><span class="w-11 shrink-0 font-semibold tabular-nums">${l.hora}</span><span class="min-w-0">${l.nome}${l.cidade ? `<span class="block text-xs text-muted-foreground">${l.cidade}</span>` : ''}</span></li>`
+    ).join('') + `</ul>`;
+  } else {
+    html += `<p class="text-muted-foreground">Nenhum neste dia.</p>`;
+  }
+  html += `</div>`;
+
+  const reunioes = REUNIOES_CALENDARIO[chave] || [];
+  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Reuniões (${reunioes.length})</h3>`;
+  if (reunioes.length) {
+    html += `<ul>` + reunioes.map(r =>
+      `<li class="flex gap-3 border-b border-border py-1.5 last:border-0"><span class="w-11 shrink-0 font-semibold tabular-nums">${r.hora}</span><span class="min-w-0">${r.tipo}${r.igreja ? `<span class="block text-xs text-muted-foreground">${r.igreja}</span>` : ''}</span></li>`
+    ).join('') + `</ul>`;
+  } else {
+    html += `<p class="text-muted-foreground">Nenhuma neste dia.</p>`;
+  }
+  html += `</div>`;
 
   painel.innerHTML = html;
 }
 
-// ===== Dados dos Ensaios Regionais 2027 (tabela da seção) =====
-const ENSAIOS_REGIONAIS = {
-  1: [{ dia: 17, diaSemana: 'dom', hora: '9:00', local: 'CIDADE JARDIM' }, { dia: 24, diaSemana: 'dom', hora: '9:00', local: 'SETOR BELA VISTA' }, { dia: 24, diaSemana: 'dom', hora: '9:00', local: 'VILA BRASÍLIA-AP.GOIÂNIA' }]
-};
-const OBSERVACOES_ENSAIOS_REGIONAIS = {
-  2: ['09/02 – Carnaval (Terça-feira)'],
-  3: ['26/03 - Paixão de Cristo (Sexta-Feira)', '28/03 - RGE On-line Brás (Domingo)'],
-  4: ['21/04 - Inconfidência Mineira (Tiradentes) (Quarta-Feira)'],
-  5: ['01/05 – Dia do Trabalho (Sábado)', '09/05 – Dia das Mães (Domingo)', '24/05 – Padroeira de Goiânia (Segunda)', '27/05 - Feriado de Corpus Christi (Quinta-feira)'],
-  8: ['08/08 – Dia dos Pais (Domingo)'],
-  9: ['07/09 – Independência (Terça-Feira)', '26/09 – RAM-Reunião Aconselhamento Ministério (Domingo)'],
-  10: ['12/10 – Feriado Nacional (Terça-Feira)', '24/10 – Feriado Municipal Goiânia (Domingo)'],
-  11: ['02/11 – Finados (Terça-Feira)', '07 e 14/11 – Provas do Enem (A confirmar no Edital)', '15/11 – Proclamação da República (Segunda-feira)', '20/11 – Dia da Consciência Negra (Sábado)'],
-  12: ['25/12 – Feriado Nacional (Sábado)']
-};
-
-function renderizarEnsaiosRegionais() {
+// ===== SEÇÃO ENSAIOS REGIONAIS (dinâmica) =====
+async function carregarEnsaiosRegionaisSecao() {
   const container = document.getElementById('ensaiosRegionaisContainer');
-  let html = '';
-  for (let mes = 1; mes <= 12; mes++) {
-    const itens = ENSAIOS_REGIONAIS[mes] || [];
-    html += `<section class="overflow-hidden rounded-md border border-foreground/70">`;
-    html += `<h2 class="bg-secondary py-1.5 text-center text-lg font-bold">${NOMES_MESES_CAP[mes-1]}</h2>`;
-    html += `<table class="w-full text-sm"><tbody>`;
-    itens.forEach(it => {
-      const tdDataClass = `w-20 px-2 py-1.5 font-bold tabular-nums whitespace-nowrap ${it.feriado ? 'text-destructive' : ''}`;
-      html += `<tr class="border-t border-border">`;
-      html += `<td class="${tdDataClass}">${it.dia}/${mes} <span class="text-xs font-normal text-muted-foreground">${it.diaSemana}</span></td>`;
-      html += `<td class="w-12 px-1 py-1.5 font-semibold tabular-nums">${it.hora}</td>`;
-      html += `<td class="px-2 py-1.5">${it.local}</td>`;
-      html += `</tr>`;
+  container.innerHTML = '<p class="text-muted-foreground">Carregando ensaios regionais...</p>';
+
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
     });
-    html += `</tbody></table>`;
-    const obs = OBSERVACOES_ENSAIOS_REGIONAIS[mes] || [];
-    if (obs.length) {
-      html += `<ul class="border-t border-border bg-muted px-2 py-2 text-xs font-semibold text-destructive">`;
-      obs.forEach(o => html += `<li>${o}</li>`);
-      html += `</ul>`;
+
+    const snap = await ensaiosRegionaisRef.get();
+    const porMes = {};
+    snap.forEach(d => {
+      const e = d.data();
+      const parsed = parseDataGenerica(e.ensreg_data);
+      if (!parsed) return;
+      if (parsed.ano !== ANO) return;
+      const local = igrejasCache[e.ensreg_igreja_id] || "(igreja não encontrada)";
+      if (!porMes[parsed.mes]) porMes[parsed.mes] = [];
+      porMes[parsed.mes].push({ dia: parsed.dia, hora: e.ensreg_hora || "", local });
+    });
+
+    Object.values(porMes).forEach(lista => {
+      lista.sort((a, b) => {
+        if (a.dia !== b.dia) return a.dia - b.dia;
+        return String(a.hora).localeCompare(String(b.hora));
+      });
+    });
+
+    let html = '';
+    for (let mes = 1; mes <= 12; mes++) {
+      const itens = porMes[mes] || [];
+      html += `<section class="overflow-hidden rounded-md border border-foreground/70">`;
+      html += `<h2 class="bg-secondary py-1.5 text-center text-lg font-bold">${NOMES_MESES_CAP[mes-1]}</h2>`;
+      html += `<table class="w-full text-sm"><tbody>`;
+
+      if (!itens.length) {
+        html += `<tr><td colspan="3" class="px-2 py-4 text-center text-muted-foreground">Nenhum ensaio neste mês.</td></tr>`;
+      } else {
+        itens.forEach(it => {
+          const feriado = FERIADOS[mes] && FERIADOS[mes][it.dia];
+          const tdDataClass = `w-20 px-2 py-1.5 font-bold tabular-nums whitespace-nowrap ${feriado ? 'text-destructive' : ''}`;
+          const dd = String(it.dia).padStart(2, '0');
+          const mm = String(mes).padStart(2, '0');
+          html += `<tr class="border-t border-border">`;
+          html += `<td class="${tdDataClass}">${dd}/${mm}</td>`;
+          html += `<td class="w-12 px-1 py-1.5 font-semibold tabular-nums">${escapeHtml(it.hora)}</td>`;
+          html += `<td class="px-2 py-1.5">${escapeHtml(it.local)}</td>`;
+          html += `</tr>`;
+        });
+      }
+
+      html += `</tbody></table>`;
+
+      const feriadosMes = FERIADOS[mes] || {};
+      const chaves = Object.keys(feriadosMes).map(Number).sort((a, b) => a - b);
+      if (chaves.length) {
+        html += `<ul class="border-t border-border bg-muted px-2 py-2 text-xs font-semibold text-destructive">`;
+        chaves.forEach(d => {
+          const f = feriadosMes[d];
+          const dd = String(d).padStart(2, '0');
+          const mm = String(mes).padStart(2, '0');
+          let sufixo = '';
+          if (f.tipo === 'nacional') sufixo = 'Nacional';
+          else if (f.tipo === 'ponto-facultativo') sufixo = 'Ponto facultativo - Nacional';
+          else if (f.tipo === 'estadual') sufixo = 'Estadual';
+          else if (f.tipo === 'municipal') sufixo = 'Municipal';
+          html += `<li>${dd}/${mm} – ${escapeHtml(f.nome)} (${sufixo})</li>`;
+        });
+        html += `</ul>`;
+      }
+
+      html += `</section>`;
     }
-    html += `</section>`;
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Erro ao carregar ensaios regionais (seção):', err);
+    container.innerHTML = `<p class="text-destructive">Erro ao carregar ensaios regionais: ${escapeHtml(err.message)}</p>`;
   }
-  container.innerHTML = html;
 }
 
-// ===== Dados dos Ensaios Locais 2027 =====
+// ===== SEÇÃO REUNIÕES MINISTERIAIS (dinâmica) =====
+async function carregarReunioesMinisteriais() {
+  const container = document.getElementById('reunioesContainer');
+  container.innerHTML = '<p class="text-muted-foreground">Carregando reuniões...</p>';
+
+  try {
+    const tiposSnap = await tiposReuniaoRef.get();
+    const tiposCache = {};
+    tiposSnap.forEach(d => {
+      const t = d.data();
+      tiposCache[d.id] = t.tipreu_nome || t.tipo_nome || t.nome || t.tipreu_descricao || d.id;
+    });
+
+    const publicosSnap = await publicoAlvoRef.get();
+    const publicosCache = {};
+    publicosSnap.forEach(d => {
+      const p = d.data();
+      publicosCache[d.id] = p.pubalv_publicoalvo || d.id;
+    });
+
+    const vinculosSnap = await reuniaoPublicoAlvoRef.get();
+    const vinculosPorReuniao = {};
+    vinculosSnap.forEach(d => {
+      const v = d.data();
+      if (!vinculosPorReuniao[v.reupubalv_reuniao_id]) vinculosPorReuniao[v.reupubalv_reuniao_id] = [];
+      vinculosPorReuniao[v.reupubalv_reuniao_id].push(v.reupubalv_publicoalvo_id);
+    });
+
+    const reunioesSnap = await reunioesRef.get();
+    const porTipo = {};
+    reunioesSnap.forEach(d => {
+      const r = d.data();
+      const tipoId = r.reu_tipreu_id || "";
+      if (!tipoId) return;
+      const pubIds = vinculosPorReuniao[d.id] || [];
+      const pubNomes = pubIds.map(id => publicosCache[id] || "(público não encontrado)");
+      if (!porTipo[tipoId]) porTipo[tipoId] = [];
+      porTipo[tipoId].push({ data: r.reu_data || "", hora: r.reu_hora || "", publicos: pubNomes });
+    });
+
+    Object.values(porTipo).forEach(lista => {
+      lista.sort((a, b) => {
+        const da = String(a.data) + " " + String(a.hora);
+        const db = String(b.data) + " " + String(b.hora);
+        return da.localeCompare(db);
+      });
+    });
+
+    const tiposIds = Object.keys(porTipo).sort((a, b) => {
+      const na = tiposCache[a] || a;
+      const nb = tiposCache[b] || b;
+      return na.localeCompare(nb, "pt-BR");
+    });
+
+    if (!tiposIds.length) {
+      container.innerHTML = '<p class="text-muted-foreground">Nenhuma reunião cadastrada.</p>';
+      return;
+    }
+
+    let html = '';
+    tiposIds.forEach(tipoId => {
+      const tipoNome = tiposCache[tipoId] || "(tipo não encontrado)";
+      const lista = porTipo[tipoId];
+      html += `<section class="overflow-hidden rounded-md border border-foreground/70 mb-8">`;
+      html += `<h2 class="bg-secondary px-4 py-3 text-lg font-bold text-primary">${escapeHtml(tipoNome)}</h2>`;
+      html += `<table class="w-full text-sm">`;
+      html += `<thead class="bg-muted"><tr>`;
+      html += `<th scope="col" class="px-2 py-3 text-left sm:px-4">Data</th>`;
+      html += `<th scope="col" class="px-2 py-3 text-left sm:px-4">Horário</th>`;
+      html += `<th scope="col" class="px-2 py-3 text-left sm:px-4">Público-Alvo</th>`;
+      html += `</tr></thead><tbody>`;
+      lista.forEach(r => {
+        const pubTexto = r.publicos.length ? r.publicos.join(" _ ") : "(nenhum)";
+        html += `<tr class="border-t border-border">`;
+        html += `<td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">${escapeHtml(formatarDataBR(r.data))}</td>`;
+        html += `<td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">${escapeHtml(r.hora)}</td>`;
+        html += `<td class="px-2 py-3 leading-relaxed sm:px-4">${escapeHtml(pubTexto)}</td>`;
+        html += `</tr>`;
+      });
+      html += `</tbody></table></section>`;
+    });
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Erro ao carregar reuniões ministeriais:', err);
+    container.innerHTML = `<p class="text-destructive">Erro ao carregar reuniões: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// ===== SEÇÃO ENSAIOS LOCAIS (tabela) =====
 const ENSAIOS_LOCAIS = {
   1: {
-    1: [
-      { hora: '19:30', nome: 'Parque Ibirapuera', cidade: 'Aparecida de Goiânia' }
-    ],
-    2: [
-      { hora: '17:00', nome: 'Central - Anicuns', cidade: 'Anicuns' }
-    ]
+    1: [{ hora: '19:30', nome: 'Parque Ibirapuera', cidade: 'Aparecida de Goiânia' }],
+    2: [{ hora: '17:00', nome: 'Central - Anicuns', cidade: 'Anicuns' }]
   }
 };
 
@@ -727,24 +1011,14 @@ function preencherFiltroCidades() {
   select.innerHTML = html;
 }
 
-// ===== Dados do Ministério =====
+// ===== MINISTÉRIO =====
 const MINISTERIO = {
-  assistemRegional: [
-    { nome: 'ALDENÍSIO ALTINO DE ALCÂNTARA', local: 'GOIÂNIA' },
-  ],
+  assistemRegional: [{ nome: 'ALDENÍSIO ALTINO DE ALCÂNTARA', local: 'GOIÂNIA' }],
   projetoInfantil: [],
   assistemSetores: [],
-  encarregados: [
-    { nome: 'ALEX FLÁVIO DO NASCIMENTO', local: 'SETOR GARAVELO – APARECIDA DE GOIÂNIA', setor: 'AP. DE GOIÂNIA - SETOR 1' },
-  ],
-  examinadoras: [
-    { nome: 'ALCIONE BEZERRA GOMES BARBOSA', local: 'CENTRAL – ITAUÇU', setor: 'INHUMAS' }
-  ]
+  encarregados: [{ nome: 'ALEX FLÁVIO DO NASCIMENTO', local: 'SETOR GARAVELO – APARECIDA DE GOIÂNIA', setor: 'AP. DE GOIÂNIA - SETOR 1' }],
+  examinadoras: [{ nome: 'ALCIONE BEZERRA GOMES BARBOSA', local: 'CENTRAL – ITAUÇU', setor: 'INHUMAS' }]
 };
-
-function escapeHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
 
 function renderizarTabelaMinisterio(titulo, itens, colunas) {
   const q = (document.getElementById('filtroMinisterio').value || '').trim().toLowerCase();
@@ -784,36 +1058,25 @@ function renderizarMinisterio() {
   const container = document.getElementById('ministerioContainer');
   let html = '';
   html += renderizarTabelaMinisterio('Anciães que assistem a música na Regional', MINISTERIO.assistemRegional, [
-    { key: 'nome', label: 'Nome completo' },
-    { key: 'local', label: 'Comum Congregação' }
+    { key: 'nome', label: 'Nome completo' }, { key: 'local', label: 'Comum Congregação' }
   ]);
   html += renderizarTabelaMinisterio('Anciães que acompanham o Projeto de Inicialização Infantil no Estado de Goiás', MINISTERIO.projetoInfantil, [
-    { key: 'nome', label: 'Nome completo' },
-    { key: 'local', label: 'Comum Congregação' }
+    { key: 'nome', label: 'Nome completo' }, { key: 'local', label: 'Comum Congregação' }
   ]);
   html += renderizarTabelaMinisterio('Anciães que assistem a música nos Setores', MINISTERIO.assistemSetores, [
-    { key: 'nome', label: 'Nome completo' },
-    { key: 'local', label: 'Comum Congregação' },
-    { key: 'setor', label: 'Setor da Regional' }
+    { key: 'nome', label: 'Nome completo' }, { key: 'local', label: 'Comum Congregação' }, { key: 'setor', label: 'Setor da Regional' }
   ]);
   html += renderizarTabelaMinisterio('Encarregados Regionais', MINISTERIO.encarregados, [
-    { key: 'nome', label: 'Nome completo' },
-    { key: 'local', label: 'Localidade (bairro – cidade)' },
-    { key: 'setor', label: 'Setor da Regional' }
+    { key: 'nome', label: 'Nome completo' }, { key: 'local', label: 'Localidade (bairro – cidade)' }, { key: 'setor', label: 'Setor da Regional' }
   ]);
   html += renderizarTabelaMinisterio('Examinadoras de Organistas', MINISTERIO.examinadoras, [
-    { key: 'nome', label: 'Nome completo' },
-    { key: 'local', label: 'Localidade (bairro – cidade)' },
-    { key: 'setor', label: 'Setor da Regional' }
+    { key: 'nome', label: 'Nome completo' }, { key: 'local', label: 'Localidade (bairro – cidade)' }, { key: 'setor', label: 'Setor da Regional' }
   ]);
   container.innerHTML = html;
 }
 
-// ===== Dados dos Secretários =====
-const SECRETARIOS = {
-  regionais: [],
-  setoriais: []
-};
+// ===== SECRETÁRIOS =====
+const SECRETARIOS = { regionais: [], setoriais: [] };
 
 function renderizarTabelaSecretarios(titulo, itens) {
   const q = (document.getElementById('filtroSecretarios').value || '').trim().toLowerCase();
@@ -861,14 +1124,18 @@ function renderizarSecretarios() {
 async function inicializarCalendario() {
   await carregarFeriadosMunicipais();
   await carregarEnsaiosRegionaisCalendario();
+  await carregarEnsaiosLocaisCalendario();
+  await carregarReunioesCalendario();
   FERIADOS = montarFeriadosDoAno(ANO);
   renderizarMeses();
   selecionarDia(1, 1);
+
+  await carregarEnsaiosRegionaisSecao();
+  await carregarReunioesMinisteriais();
 }
 
 inicializarCalendario();
 
-renderizarEnsaiosRegionais();
 preencherFiltroCidades();
 renderizarBotoesMes();
 renderizarEnsaiosLocais();
@@ -883,7 +1150,6 @@ renderizarSecretarios();
 document.getElementById('filtroSecretarios').addEventListener('input', renderizarSecretarios);
 
 mostrarSecao('calendario');
-
   </script>
 </body>
 </html>
