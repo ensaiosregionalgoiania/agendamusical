@@ -3,19 +3,108 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agenda Musical</title>
+    <title>Agenda Musical 2027 – Regional Goiânia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f5f7fa;
-            color: #1a202c;
-            height: 100vh;
-            overflow: hidden;
+        body { font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; background: var(--background); color: var(--foreground); }
+        .font-display { font-family: 'Archivo Narrow', 'IBM Plex Sans', sans-serif; }
+        .text-primary { color: var(--primary); }
+        .bg-primary { background-color: var(--primary); }
+        .text-primary-foreground { color: var(--primary-foreground); }
+        .bg-secondary { background-color: var(--secondary); }
+        .bg-secondary\/50 { background-color: rgba(238, 242, 247, 0.5); }
+        .bg-secondary\/60 { background-color: rgba(238, 242, 247, 0.6); }
+        .bg-background\/95 { background-color: rgba(255, 255, 255, 0.95); }
+        .bg-muted { background-color: var(--muted); }
+        .bg-card { background-color: #ffffff; }
+        .text-muted-foreground { color: var(--muted-foreground); }
+        .text-destructive { color: var(--destructive); }
+        .border-border { border-color: var(--border); }
+        .border-foreground\/70 { border-color: rgba(26, 26, 26, 0.7); }
+        .border-input { border-color: #d1d5db; }
+        .hover\:bg-background:hover { background-color: var(--background); }
+        .hover\:bg-primary\/90:hover { background-color: rgba(30, 58, 95, 0.9); }
+        .hover\:bg-primary\/85:hover { background-color: rgba(30, 58, 95, 0.85); }
+        .hover\:bg-primary:hover { background-color: var(--primary); }
+        .hover\:bg-secondary:hover { background-color: var(--secondary); }
+        .hover\:text-primary:hover { color: var(--primary); }
+        .ring-foreground { --tw-ring-color: var(--foreground); }
+        .hidden-section { display: none; }
+        .ring-ring { --tw-ring-color: #93c5fd; }
+
+        /* ===== Formatação única dos dias ===== */
+        .dia-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        margin: 2px auto;
+        border-radius: 9999px;
+        font-size: 14px;
+        line-height: 1;
+        border: 2px solid transparent;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        transition: background-color 0.15s, border-color 0.15s;
         }
+        .dia-btn:hover { background-color: var(--secondary); }
+        .dia-selecionado {
+        box-shadow: 0 0 0 2px var(--foreground), 0 0 0 4px #fff;
+        }
+    .dia-selecionado {
+      box-shadow: 0 0 0 2px var(--foreground), 0 0 0 4px #fff;
+    }
+    /* Feriado nacional — vermelho */
+    .dia-feriado { color: var(--destructive); font-weight: 700; }
+
+    /* Ponto facultativo nacional — vermelho (mais suave) */
+    .dia-ponto-facultativo { color: var(--destructive); font-weight: 600; }
+
+    /* Ensaio regional — círculo azul, fonte branca */
+    .dia-ensaio-regional {
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 600;
+    border-color: #2563eb;
+    }
+    .dia-ensaio-regional:hover { background-color: #1d4ed8; }
+
+    /* Ensaio local — círculo verde, fonte branca (sugestão) */
+    .dia-ensaio-local {
+    background-color: #16a34a;
+    color: #ffffff;
+    font-weight: 600;
+    border-color: #16a34a;
+    }
+    .dia-ensaio-local:hover { background-color: #15803d; }
+
+    /* Ensaio regional — círculo azul, fonte branca */
+    .dia-ensaio-regional {
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 600;
+    border-color: #2563eb;
+    }
+    .dia-ensaio-regional:hover { background-color: #1d4ed8; }
+
+    /* Reunião — círculo roxo, fonte branca */
+    .dia-reuniao {
+    background-color: #7c3aed;
+    color: #ffffff;
+    font-weight: 600;
+    border-color: #7c3aed;
+    }
+    .dia-reuniao:hover { background-color: #6d28d9; }
 
         /* ===== Menu superior ===== */
         .topbar {
@@ -131,6 +220,28 @@
             margin-right: 8px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== Variáveis de cor da agenda ===== */
+    :root {
+      --background: #ffffff;
+      --foreground: #1a1a1a;
+      --primary: #1e3a5f;
+      --primary-foreground: #ffffff;
+      --secondary: #eef2f7;
+      --muted: #f3f4f6;
+      --muted-foreground: #6b7280;
+      --border: #e5e7eb;
+      --destructive: #dc2626;
+    }
+
+        /* ===== Integração login + agenda ===== */
+        .topbar { position: sticky; top: 0; z-index: 50; }
+        #agendaApp { display: none; }
+        #agendaApp header.sticky { top: 52px; }   /* fica logo abaixo do menu superior */
+        @media print {
+            .topbar, .login-overlay { display: none !important; }
+            #agendaApp header.sticky { position: static; }
+        }
     </style>
 </head>
 <body>
@@ -138,7 +249,7 @@
     <!-- ===== Menu superior (oculto até logar) ===== -->
     <nav class="topbar" id="topbar" style="display:none;">
         <span class="brand">Agenda Musical</span>
-        <a class="menu-link" data-page="bemvindo">Início</a>
+        <a class="menu-link" data-page="agenda">Agenda</a>
         <a class="menu-link" data-page="reuniao" data-href="reuniao.html">Reunião</a>
         <a class="menu-link" data-page="ensaio-regional" data-href="ensaioregional.html">Ensaio Regional</a>
         <a class="menu-link" data-page="ensaio-local" data-href="ensaiolocal.html">Ensaio Local</a>
@@ -186,6 +297,341 @@
             <div id="mensagem"></div>
         </div>
     </div>
+  <!-- ===== Agenda (visível após login) ===== -->
+  <div id="agendaApp">
+  <div class="flex min-h-screen flex-col">
+    <!-- ===== Header ===== -->
+    <header class="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+      <div class="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+        <a class="min-w-0" href="#" onclick="mostrarSecao('calendario'); return false;">
+          <p class="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Congregação Cristã no Brasil</p>
+          <p class="truncate font-display text-xl font-bold leading-tight text-primary">Agenda Musical 2027 · Regional Goiânia</p>
+        </a>
+        <button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 shrink-0" type="button" onclick="window.print()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
+          Emitir PDF
+        </button>
+      </div>
+      <nav aria-label="Seções da agenda" class="border-t border-border bg-secondary/60">
+        <div class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 py-1.5">
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="calendario" href="#" onclick="mostrarSecao('calendario'); return false;">Calendário</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="reunioes" href="#" onclick="mostrarSecao('reunioes'); return false;">Reuniões Ministeriais da Música</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="ensaios-regionais" href="#" onclick="mostrarSecao('ensaios-regionais'); return false;">Ensaios Regionais</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="ensaios-locais" href="#" onclick="mostrarSecao('ensaios-locais'); return false;">Ensaios Locais</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="ministerio" href="#" onclick="mostrarSecao('ministerio'); return false;">Ministério</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="secretarios" href="#" onclick="mostrarSecao('secretarios'); return false;">Secretários</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="regulamento" href="#" onclick="mostrarSecao('regulamento'); return false;">Regulamento</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+      <!-- SEÇÃO CALENDÁRIO -->
+      <section id="secao-calendario">
+        <section class="border-b border-border bg-secondary">
+          <div class="mx-auto max-w-6xl px-4 py-10 text-center sm:py-14">
+            <p class="font-display text-lg font-semibold uppercase tracking-[0.3em] text-foreground sm:text-2xl">Congregação Cristã no Brasil</p>
+            <h1 class="mt-3 text-4xl font-bold text-primary sm:text-6xl">Calendário e Agenda Musical</h1>
+            <p class="mt-2 font-display text-xl font-semibold sm:text-2xl">Regional Goiânia</p>
+            <p class="mt-4 font-display text-5xl font-bold text-primary sm:text-7xl">2027</p>
+          </div>
+        </section>
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <section aria-labelledby="titulo-calendario" class="min-w-0">
+            <h2 id="titulo-calendario" class="text-2xl font-bold uppercase text-primary">Calendário 2027</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Toque em um dia para ver feriados, ensaios e reuniões. Os feriados municipais, estaduais e federais aparecem abaixo de cada mês.</p>
+            <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <li class="flex items-center gap-2"><span class="font-bold text-destructive">12</span> Feriado</li>
+              <li class="flex items-center gap-2"><span class="size-3 rounded-full bg-primary"></span> Ensaio regional</li>
+              <li class="flex items-center gap-2"><span class="size-3 rounded-full border-2 border-primary"></span> Reunião</li>
+            </ul>
+            <div id="mesesContainer" class="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
+          </section>
+          <aside aria-live="polite" class="h-fit rounded-md border border-border bg-card lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+            <div class="border-b border-border bg-secondary px-4 py-3">
+              <p id="diaSemana" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">sexta-feira</p>
+              <h2 id="dataSelecionada" class="text-2xl font-bold text-primary">1 de janeiro de 2027</h2>
+            </div>
+            <div id="painelDia" class="space-y-5 p-4 text-sm"></div>
+          </aside>
+        </div>
+      </section>
+
+<!-- SEÇÃO REUNIÕES MINISTERIAIS -->
+<section id="secao-reunioes" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Reuniões Ministeriais da Música</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Programação 2027 – Regional Goiânia.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl space-y-8 px-4 py-8">
+    <div id="reunioesContainer"></div>
+  </div>
+</section>
+
+<!-- SEÇÃO ENSAIOS REGIONAIS -->
+<section id="secao-ensaios-regionais" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Ensaios Regionais – Regional Goiânia</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Calendário de Ensaios Regionais – 2027. Datas em vermelho caem em feriado.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl px-4 py-8">
+    <div id="ensaiosRegionaisContainer" class="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3"></div>
+  </div>
+</section>
+
+<!-- SEÇÃO ENSAIOS LOCAIS -->
+<section id="secao-ensaios-locais" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Ensaios Locais – Regional Goiânia</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Data, horário e local de cada ensaio local em 2027.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl px-4 py-6">
+    <div role="group" aria-label="Exibição" class="mb-4 flex flex-wrap gap-1">
+      <button type="button" id="btnDatasMes" aria-pressed="true" class="rounded-sm border px-3 py-1.5 text-sm font-semibold border-primary bg-primary text-primary-foreground hover:bg-primary">Datas do mês</button>
+      <button type="button" id="btnIncluir" aria-pressed="false" class="rounded-sm border border-border px-3 py-1.5 text-sm font-semibold hover:bg-secondary">Incluir, alterar ou excluir</button>
+    </div>
+    <div role="group" aria-label="Mês" id="botoesMes" class="flex gap-1 overflow-x-auto pb-2"></div>
+    <div class="mt-3 grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+      <label class="text-sm font-medium">Cidade
+        <select id="filtroCidade" class="mt-1 block h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+          <option value="">Todas as cidades</option>
+        </select>
+      </label>
+      <label class="text-sm font-medium">Buscar localidade
+        <input type="search" id="filtroBusca" class="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:text-sm" placeholder="Ex.: Parque Amazônia" value=""/>
+      </label>
+    </div>
+    <p id="contadorEnsaios" class="mt-5 text-sm text-muted-foreground" role="status"></p>
+    <div id="ensaiosLocaisContainer" class="mt-3 space-y-6"></div>
+  </div>
+</section>
+
+<!-- SEÇÃO MINISTÉRIO -->
+<section id="secao-ministerio" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Ministério Musical – Regional Goiânia</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Anciães que assistem a música na Regional e nos Setores, anciães que acompanham o Projeto de Inicialização Infantil, Encarregados Regionais e Examinadoras de Organistas. Clique no título de uma coluna para colocá-la em ordem alfabética.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl px-4 py-6">
+    <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <label class="block max-w-md text-sm font-medium">Buscar por nome ou localidade
+        <input type="search" id="filtroMinisterio" class="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:text-sm" placeholder="Ex.: Trindade" value=""/>
+      </label>
+    </div>
+    <div id="ministerioContainer" class="mt-10 space-y-10"></div>
+    <div class="mt-12 grid gap-4 sm:grid-cols-2">
+      <div class="rounded-md border border-border bg-muted p-4">
+        <h2 class="text-lg font-bold uppercase">Secretaria Musical – Regional Goiânia</h2>
+        <a class="break-all font-semibold text-primary underline underline-offset-4" href="mailto:musica.regionalgoiania@ccbgo.org.br">musica.regionalgoiania@ccbgo.org.br</a>
+      </div>
+      <div class="rounded-md border border-border bg-muted p-4">
+        <h2 class="text-lg font-bold uppercase">Suporte – Sistema de Administração Musical</h2>
+        <a class="break-all font-semibold text-primary underline underline-offset-4" href="mailto:sam.regionalgoiania@ccbgo.org.br">sam.regionalgoiania@ccbgo.org.br</a>
+      </div>
+    </div>
+    <ul class="mt-6 space-y-2 text-sm">
+      <li><a class="font-semibold text-primary underline underline-offset-4" href="https://agenda.ccbgo.org.br/index.php?acao=&ano=2027&mes=1&regionaisStr=null&opcoesStr=null&setoresStr=null" target="_blank" rel="noreferrer">Calendário de reuniões e agenda digital – Regional Goiânia</a></li>
+      <li><a class="font-semibold text-primary underline underline-offset-4" href="https://listagoiania.ccbgo.org.br/" target="_blank" rel="noreferrer">Lista de atendimentos diversos – Regional Goiânia</a></li>
+    </ul>
+  </div>
+</section>
+<!-- SEÇÃO SECRETÁRIOS -->
+<section id="secao-secretarios" class="hidden-section">
+  <div class="border-b border-border bg-secondary/50">
+    <div class="mx-auto max-w-6xl px-4 py-8">
+      <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Secretários – Regional Goiânia</h1>
+      <p class="mt-2 max-w-3xl text-muted-foreground">Secretários Regionais e Secretários Setoriais, com contato telefônico e setor. Clique no título de uma coluna para colocá-la em ordem alfabética.</p>
+    </div>
+  </div>
+  <div class="mx-auto max-w-6xl px-4 py-6">
+    <div class="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <label class="block max-w-md text-sm font-medium">Buscar por nome, telefone ou setor
+        <input type="search" id="filtroSecretarios" class="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:text-sm" placeholder="Ex.: Setor 3" value=""/>
+      </label>
+    </div>
+    <div id="secretariosContainer" class="mt-10 space-y-10"></div>
+  </div>
+</section>
+      <!-- SEÇÃO REGULAMENTO -->
+      <section id="secao-regulamento" class="hidden-section">
+        <div class="border-b border-border bg-secondary/50">
+          <div class="mx-auto max-w-6xl px-4 py-8">
+            <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Histórico e Regulamento</h1>
+            <p class="mt-2 max-w-3xl text-muted-foreground">Histórico Musical e Regulamento da Orquestra.</p>
+          </div>
+        </div>
+        <div class="mx-auto max-w-4xl px-4 py-8">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reuniões Gerais de Ensinamentos · RGE 2026 · Doc. nº 263/2026</p>
+            <h2 class="mt-1 text-3xl font-bold uppercase text-primary">Histórico Musical e Regulamento da Orquestra</h2>
+            <a class="mt-2 inline-block text-sm font-semibold text-primary underline underline-offset-4" href="#" target="_blank" rel="noreferrer">Abrir o documento original (PDF)</a>
+
+            <nav aria-label="Capítulos" class="mt-5 rounded-md bg-muted p-4">
+              <ul class="grid gap-1 text-sm sm:grid-cols-2">
+                <li><a class="hover:text-primary hover:underline" href="#cap-1">1) DA CONSTITUIÇÃO, FINALIDADE E OBJETIVO DAS ORQUESTRAS</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-2">2) DOS GRUPOS DE ESTUDOS E PROGRAMAS DE APRENDIZAGEM MUSICAL</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-3">3) DAS CONDIÇÕES PARA INGRESSO NO GRUPO DE ESTUDOS MUSICAIS</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-4">4) DO INGRESSO NA ORQUESTRA</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-5">5) PARTICIPAÇÃO NA ORQUESTRA</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-6">6) DA DISCIPLINA E ORDEM NA ORQUESTRA</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-7">7) DA EXECUÇÃO DOS HINOS PELA ORQUESTRA</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-8">8) DAS ATRIBUIÇÕES</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-9">9) DA FINALIDADE E PROCEDIMENTOS NOS ENSAIOS E REGÊNCIAS</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-10">10) REUNIÕES DE APERFEIÇOAMENTO MUSICAL</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-11">11) DAS EXPRESSÕES MUSICAIS E DIREITOS AUTORAIS</a></li>
+                <li><a class="hover:text-primary hover:underline" href="#cap-12">12) DAS DISPOSIÇÕES FINAIS</a></li>
+              </ul>
+            </nav>
+
+            <article class="mt-6 space-y-3 leading-relaxed">
+              <p><strong>Louvai ao Senhor (...)</strong></p>
+              <p><strong>Cantai-lhe um cântico novo; tocai bem e com júbilo.</strong> (Salmos, 33:3)</p>
+              <p>No princípio desta Obra não havia orquestras formadas, porém, algumas salas de oração possuíam harmônio.</p>
+              <p>Com o progresso e crescimento da Obra viu-se a necessidade da formação de um conjunto musical com o objetivo de auxiliar a irmandade no cantar dos hinos.</p>
+              <p>Em maio do ano de 1932, o saudoso irmão Ancião Louis Francescon sentiu-se inspirado por Deus para convocar uma reunião com a participação de alguns irmãos anciães, diáconos e um grupo de jovens, a fim de se apresentar em oração a necessidade da formação desse conjunto musical. Com a confirmação de Deus, muitos se interessaram em iniciar os estudos musicais, formando-se, assim, as primeiras orquestras.</p>
+              <p>A partir de então, houve um grande progresso da parte musical na Obra de Deus. Hoje contamos com orquestras em, praticamente, todas as casa de oração, com um número cada vez maior de músicos e organistas.</p>
+              <p>São constituídos irmãos Encarregados Regionais, Encarregados Locais de Orquestra e irmãs Examinadoras de Organista junto ao Ministério, trabalham para o bom andamento das orquestras, sendo auxiliados pelos instrutores(as) do Grupo de Estudos Musicais – GEM.</p>
+
+              <h3 id="cap-1" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">1) DA CONSTITUIÇÃO, FINALIDADE E OBJETIVO DAS ORQUESTRAS</h3>
+              <p>a) As orquestras nas Congregações Cristãs, que professam a mesma fé e doutrina, têm como objetivo auxiliar a irmandade a cantar os hinos, os quais devem ser sempre entoados de forma sacra, com reverência em louvor a Deus.</p>
+              <p>b) Poderão fazer parte do conjunto musical todos quantos pertencem à mesma fé e doutrina cristã professada pelas Congregações Cristãs.</p>
+              <p>c) A participação dos membros, bem como dos que exercem quaisquer cargos ou responsabilidades nas orquestras das Congregações Cristãs, é voluntária, não fazendo jus a nenhuma forma de remuneração ou compensação financeira (art. 8º, § 1º, do Estatuto).</p>
+              <p>d) Aqueles que desejarem fazer parte do conjunto musical deverão ter bom testemunho, estar de acordo e adequados à sã doutrina, obedecer aos ensinamentos e determinações sobre a conduta disciplinar e vir com o mesmo sentimento dos primitivos que se dispuseram, com seus instrumentos, a auxiliar o canto nas Congregações com toda humildade, sinceridade e submissão.</p>
+              <p>e) O conjunto musical é composto por instrumentos agrupados em três famílias: Cordas, Madeiras (incluindo Saxofones) e Metais, de forma equilibrada, além do órgão eletrônico, para reproduzir as vozes do soprano, contralto, tenor e baixo, simultaneamente, dando-se prioridade ao soprano.</p>
+
+              <h3 id="cap-2" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">2) DOS GRUPOS DE ESTUDOS E PROGRAMAS DE APRENDIZAGEM MUSICAL</h3>
+              <p>a) O Encarregado Local de Orquestra, em comunhão com o ministério de sua comum Congregação, deverá organizar e manter um Grupo de Estudos Musicais - GEM para preparação dos candidatos, sem objetivo profissionalizante.</p>
+              <p>A apresentação de instrutores deverá ser feita em comunhão entre o Encarregado Local e o Ministério da comum Congregação onde se realiza o GEM.</p>
+              <p>b) O atendimento do GEM é de responsabilidade do Encarregado Local de Orquestra e, na sua ausência, dos seus instrutores.</p>
+              <p>c) Recomenda-se, onde for possível, que haja um instrutor específico para cada tipo de instrumento, para o melhor desenvolvimento do ensino.</p>
+              <p>d) O aprendizado musical deverá atender a proposta contida no Programa de Estudos (Programa Mínimo) indicado pela Comissão de Assuntos Musicais.</p>
+              <p>e) <strong>Prática de conjunto no GEM</strong>: Pelo menos uma vez ao mês, o Encarregado Local de Orquestra deve promover uma prática de conjunto no GEM.</p>
+
+              <h3 id="cap-3" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">3) DAS CONDIÇÕES PARA INGRESSO NO GRUPO DE ESTUDOS MUSICAIS</h3>
+              <p>a) Antes de iniciar o aprendizado, o(a) irmão(ã) deverá ser apresentado(a) pelo Encarregado Local de Orquestra ao Ministério local para receber as instruções e os conselhos concernentes à parte regulamentar, comportamental e doutrinária; se menor de idade, deverá estar acompanhado pelo pai, mãe ou pessoa responsável, que darão autorização por intermédio de formulário específico.</p>
+              <p>b) O estudo musical poderá ser feito nos Grupos de Estudos Musicais – GEM da Congregação Cristã, ou com professores particulares, bem como em instituições de ensino musical, desde que nos testes ou exames seja apresentado o conteúdo equivalente ou superior ao previsto no Programa Mínimo, e que executem os hinos adequadamente.</p>
+              <p>c) <strong>Escolha de instrumento</strong>: Visando o equilíbrio do conjunto musical, antes de adquirir o instrumento, o candidato deverá consultar o Encarregado Local de sua comum Congregação, que apresentará a ele quais os instrumentos são necessários, de acordo com o estabelecido em manual pertinente e será aconselhado a escolher um dos instrumentos necessários naquela localidade.</p>
+              <p>d) <strong>Instrumentos alterados ou em desacordo com os ensinamentos:</strong> Não deverão ingressar nas orquestras das Congregações Cristãs instrumentos não indicados em manual próprio. Mesmo dentre os instrumentos indicados, não deverão ingressar nas orquestras os alterados em sua concepção original no tocante a características tais como tamanho, tonalidade, cores e formatos.</p>
+              <p>e) <strong>Ingresso de candidatas a organistas:</strong> A irmã que desejar fazer parte da orquestra como organista deverá procurar o Encarregado Local de Orquestra, que a encaminhará ao Ministério a fim de se inteirar sobre o testemunho e disponibilidade de vagas, preenchendo o formulário próprio.</p>
+
+              <h3 id="cap-4" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">4) DO INGRESSO NA ORQUESTRA</h3>
+              <h4 class="pt-2 font-display text-lg font-bold">a) Condições de ingresso</h4>
+              <p>i) O ingresso do(a) candidato(a) na orquestra se dará por intermédio de testes ou exame de oficialização, mediante ficha de apresentação assinada pelo Encarregado Local de Orquestra e pelo Ministério local (Ancião e Cooperador do Ofício Ministerial), após prévia avaliação pelo Encarregado Local.</p>
+              <p>ii) <strong>Músicos e organistas profissionais:</strong> Os músicos e organistas com comprovada formação profissional ou acadêmica, sendo nossos irmãos na fé e possuindo bom testemunho, que desejarem fazer parte da orquestra da Congregação, serão considerados pelo Ministério local e, posteriormente, submetidos ao exame de oficialização.</p>
+              <h4 class="pt-2 font-display text-lg font-bold">b) Fases de ingresso</h4>
+              <p>O músico ou a organista iniciará sua participação na orquestra obedecendo às seguintes fases:</p>
+              <p>i) <strong>Fase I – Reunião de Jovens e Menores:</strong> Os candidatos e candidatas que são nossos irmãos na fé, ainda que não sejam batizados, desde que aprovados no teste correspondente a essa fase, poderão tocar na Reunião de Jovens e Menores da sua comum Congregação, nos Ensaios Locais, nos Ensaios Regionais e nos Cultos para Jovens da região a qual pertence sua comum Congregação. Sendo já batizados, poderão também tocar nas Reuniões para a Mocidade de sua região/setor.</p>
+              <p>As irmãs organistas, se batizadas, poderão tocar na meia hora dos Cultos Oficiais de sua comum Congregação.</p>
+              <p>ii) <strong>Fase II – Cultos Oficiais:</strong> Os candidatos e candidatas batizados, desde que já tenham sido aprovados no teste correspondente a essa fase, além das ocasiões indicadas na fase anterior, poderão tocar nos Cultos Oficiais de sua comum Congregação.</p>
+              <p>iii) <strong>Fase III - Oficialização:</strong> Os candidatos e candidatas batizados, desde que já tenham sido aprovados no respectivo exame, depois de oficializados, poderão tocar em qualquer Congregação Cristã que professe a mesma fé e doutrina.</p>
+
+              <h3 id="cap-5" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">5) PARTICIPAÇÃO NA ORQUESTRA</h3>
+              <p>a) <strong>Frequência nos Cultos e Ensaios:</strong> O músico e a organista, ao ingressarem no conjunto musical, deverão ser constantes nos Cultos e Ensaios Locais de sua comum Congregação, e Ensaios Regionais da sua região. Eventual necessidade de estar ausente em diversos Cultos e Ensaios é conveniente comunicar ao Ministério local e ao Encarregado Local de Orquestra.</p>
+              <p>b) <strong>Participação das organistas no rodízio:</strong> O número de organistas por casa de oração, para a confecção do rodízio, é obtido considerando o número de Cultos Oficiais por semana multiplicado por quatro.</p>
+              <p>Nas Reuniões de Jovens e Menores, o número total de organistas no rodízio não poderá exceder a cinco.</p>
+              <p>As organistas devem fazer parte do rodízio de apenas uma casa de oração. Havendo necessidade e estando de acordo com o Ministério, uma irmã poderá ser incluída no rodízio de outra casa de oração, desde que isso não prejudique a sua frequência aos Cultos e Ensaios de sua comum Congregação. Essa irmã tocará na outra casa de oração apenas enquanto houver necessidade, ou seja, provisoriamente.</p>
+              <p>c) <strong>Cultos com participação de jovens e menores</strong>: Nos Cultos com participação de jovens e menores, os músicos já aprovados em teste para Reunião de Jovens e Menores participarão com os demais músicos presentes nesse Culto, de acordo com sua capacidade musical. Havendo organista jovem aprovada em teste para Reunião de Jovens e Menores, esta poderá tocar os três primeiros hinos nesse Culto, os quais serão chamados dentre os hinos específicos para as Reuniões de Jovens e Menores.</p>
+
+              <h3 id="cap-6" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">6) DA DISCIPLINA E ORDEM NA ORQUESTRA</h3>
+              <p>a) Sempre que possível, o músico deve chegar à casa de oração com tempo suficiente para orar, e em comunhão, ouvir a meia hora tocada pela organista, e se preparar para tocar o hino do silêncio, se posicionando adequadamente na orquestra, de acordo com a orientação do Encarregado de Orquestra conforme indicado no manual próprio. Caso chegue atrasado, estando a orquestra tocando, deve aguardar o término do hino para se assentar entre os músicos, recomendando-se fazer sua oração individual antes de começar a tocar.</p>
+              <p>b) Não deve ser colocado o estojo ou caixa do instrumento no corredor ou entre os bancos, para que não haja obstrução de passagem no caso de necessidade de saída rápida da irmandade e dos músicos, atendendo assim as exigências legais de segurança.</p>
+              <p>c) Durante a execução dos hinos da meia hora pela organista ou enquanto se aguarda a execução do hino do silêncio, o músico não deve afinar o seu instrumento (mesmo instrumentos de cordas), devendo aguardar o momento da afinação da orquestra com o órgão.</p>
+              <p>d) A organista deve cumprir o rodízio. No dia que estiver escalada para tocar, deve chegar com antecedência de pelo menos dez minutos do início da meia hora. No caso de eventual falta, a própria organista deverá providenciar quem a substitua. Quando a organista escalada para tocar não comparecer até o limite do horário, outra que estiver presente deverá assumir o órgão.</p>
+              <p>As irmãs organistas devem frequentar os Ensaios Locais e Regionais, pois, mesmo que não haja tempo suficiente para que todas toquem, poderão tomar conhecimento das orientações dadas. Nos Ensaios Locais, terão preferência para tocar as organistas da comum Congregação.</p>
+              <p>e) O Encarregado Local de Orquestra deve sentar-se na lateral do banco, próximo ao corredor, para facilitar a recepção e acomodação dos músicos que chegarem. Essa posição também facilita seu deslocamento, na eventual necessidade de reger algum hino em caso de desencontro na orquestra durante o Culto.</p>
+
+              <h3 id="cap-7" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">7) DA EXECUÇÃO DOS HINOS PELA ORQUESTRA</h3>
+              <p>a) As orquestras devem executar os hinos de acordo com a expressão e as velocidades indicadas no hinário, observando-se estritamente a forma de execução e a partitura.</p>
+              <p>b) O estilo sacro dos nossos hinos e coros exige a execução sóbria, pura e exata da sua partitura. Não se deve alterar esse estilo.</p>
+              <p>c) Os irmãos músicos devem executar os hinos somente na voz indicada ao seu instrumento, de acordo com o Manual de Orientação Orquestral - MOO, salvo se houver solicitação do Encarregado de Orquestra para a execução da voz alternativa do instrumento, contida no referido manual. Todo músico deve estar apto a executar a voz do soprano numa eventual necessidade.</p>
+              <p>d) <strong>Meia hora:</strong> Os hinos executados pela organista e o hino do silêncio durante a meia hora, têm por objetivo que a irmandade permaneça em silêncio, em santa meditação e comunhão com Deus, enquanto aguarda o início do Santo Culto.</p>
+              <p>O início da execução da meia hora deverá ser trinta minutos antes do início do Santo Culto, devendo a organista tocar em andamento mais lento do que a velocidade mínima do hino, mas sem que se descaracterize a melodia e a identificação do hino, e observando a proporção dos valores, com intensidade suave para trazer comunhão à irmandade, orientando-se pelo tamanho do ambiente de Culto e quantidade de irmandade presente. A organista deverá tocar por 23 minutos e em seguida proceder à afinação.</p>
+              <p>Haverá meia hora também nas Reuniões para a Mocidade. Nas Reuniões de Jovens e Menores, a meia hora é opcional.</p>
+              <p>e) <strong>Afinação:</strong> A afinação precederá a execução do hino do silêncio. Ela deve ser simples e com suavidade compatível com o sentido da meia hora. A afinação dos instrumentos deve ser ensinada nos Grupos de Estudos Musicais e exercitadas nos Ensaios Locais.</p>
+              <p>f) O <strong>hino do silêncio</strong> faz parte da meia hora, devendo ser executado cinco minutos antes do início do Culto, tocando-se todas as estrofes e o coro, se houver, iniciando todos os músicos e a organista juntos, com os violinos e as flautas soando o soprano na altura escrita, na velocidade indicada no Hinário, porém com suavidade. O encarregado anunciará o hino do silêncio de maneira discreta, somente para os músicos e a organista ouvirem.</p>
+              <p>Quanto ao <strong>hino da despedida</strong>, será tocada uma estrofe e o coro, se houver.</p>
+              <p>Todos os músicos e organistas têm a liberdade de pedir o hino do silêncio e o hino da despedida.</p>
+              <p>g) <strong>Introdução dos hinos:</strong> A introdução feita pela organista serve para auxiliar a irmandade a identificar o hino e a altura do canto, bem como para determinar o andamento a ser seguido. Por esse motivo, a organista deve sempre dar a introdução na velocidade adequada.</p>
+              <p>A introdução deve ser executada, mesmo se for pedido para tocar apenas uma estrofe e coro. Na impossibilidade da introdução ser executada pela organista, toda a orquestra fará a introdução. Nos Ensaios Regionais e reuniões da parte musical onde houver a presença de organistas, o hino de abertura deverá ter a introdução e será cantado com acompanhamento do órgão eletrônico.</p>
+              <p>Não haverá introdução nos hinos do silêncio, da despedida e durante a distribuição da Santa Ceia.</p>
+              <p>h) Na meia hora e nas introduções deve sobressair a voz do soprano, que é a voz que a irmandade canta, e as demais vozes devem seguir mais suaves.</p>
+              <p>i) <strong>Início de cada estrofe:</strong> Não há necessidade de entrada antecipada por parte do Encarregado de Orquestra ou de qualquer outro músico ou organista. Nos intervalos entre as estrofes deve haver tempo suficiente para retomada de fôlego, respeitando-se a necessidade de respiração da irmandade. Nos ensaios locais a entrada e a retomada de estrofes devem ser ensaiadas.</p>
+              <p>j) <strong>Revezamento de organistas:</strong> É permitido que as irmãs organistas se revezem para tocar nos ensaios, durante as rodadas da Santa Ceia e, nos batismos, durante o tempo em que o Ancião estiver no serviço das águas.</p>
+              <p>Na Santa Ceia poderão tocar as irmãs que já fizeram teste para Culto Oficial; a irmã que constar no rodízio para aquele dia tocará do início da Santa Ceia até o hino 419; porém, durante as rodadas, todas as demais organistas que fazem parte do rodízio do Culto Oficial poderão tocar, sendo que os hinos de encerramento e despedida serão executados pela irmã que iniciou. Semelhantemente ocorrerá nos Batismos.</p>
+              <p>k) <strong>Funerais</strong>: Na realização dos serviços divinos em funerais, os hinos devem ser somente cantados, ou seja, sem o acompanhamento de instrumentos musicais.</p>
+              <p>l) <strong>Hinos para ocasiões especiais:</strong> Os hinos assinalados com asterisco são exclusivos para ocasiões específicas, não devendo ser tocados durante a meia hora (inclusive no hino do silêncio) e no hino da despedida, mas podem ser ensaiados livremente com a orquestra e a irmandade.</p>
+
+              <h3 id="cap-8" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">8) DAS ATRIBUIÇÕES</h3>
+              <p>a) <strong>Encarregados Regionais de Orquestra:</strong> Atender Ensaios Regionais e Locais, testes musicais, exames de oficialização, reuniões para aprimoramento musical, acompanhar as orquestras e os Grupos de Estudos Musicais de sua região. Na impossibilidade de atender o teste para Culto Oficial, o Encarregado Regional poderá solicitar ao Encarregado Local que o substitua.</p>
+              <p>b) <strong>Encarregados Locais de Orquestra</strong>: Atender Ensaios Locais e Grupos de Estudos Musicais de sua comum Congregação, realizar o teste dos candidatos para o ingresso na Reunião de Jovens e Menores; acompanhar a elaboração do rodízio de organistas; acompanhar o cadastramento e atualizações no Sistema de Administração Musical-SAM; solicitar testes e exames de oficialização em formulário próprio.</p>
+              <p>O Encarregado Local realizará um pré-teste para verificar a condição do(a) candidato(a) e o cumprimento do programa mínimo da respectiva fase.</p>
+              <p>c) <strong>Examinadoras de Organistas:</strong> Realizar testes musicais e exames de oficialização para organistas, reuniões de aprimoramento para instrutoras e organistas. Nas regiões onde não houver examinadora, esses testes e exames poderão ser realizados pelos Encarregados Regionais.</p>
+              <p>d) <strong>Não são atribuições dos Encarregados Regionais e Locais, Examinadoras de Organistas:</strong></p>
+              <p>i) Aplicar medidas disciplinares a músicos, organistas e candidatos(as).</p>
+              <p>ii) Envolver-se em questões de testemunho de músicos ou organistas, principalmente no que diz respeito ao comportamento pessoal.</p>
+              <p>iii) Tomar atitudes ou decisões com referência à orquestra ou ao Grupo de Estudos Musicais, sem estar de comum acordo com o Ministério local ou regional.</p>
+              <p>Eventuais casos da parte musical que não puderem ser resolvidos pelo Ministério local serão encaminhados ao Conselho de Anciães da região.</p>
+
+              <h3 id="cap-9" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">9) DA FINALIDADE E PROCEDIMENTOS NOS ENSAIOS E REGÊNCIAS</h3>
+              <p>Para o bom andamento e aperfeiçoamento das orquestras, são estabelecidos Ensaios Locais em cada casa de oração e Ensaios Regionais em cada região, conforme calendário anual previamente deliberado em Reunião do Conselho Regional de Anciães.</p>
+              <p>a) <strong>Finalidade dos Ensaios</strong>: A finalidade principal dos Ensaios é o aperfeiçoamento da orquestra concernente à execução dos hinos. Não se deve desvirtuar essa finalidade com procedimentos não inerentes à parte musical ou execuções que possam distorcer o caráter sacro dos hinos.</p>
+              <p>b) <strong>Ensaios Regionais</strong>: É uma reunião de músicos com a finalidade de uniformizar a execução dos hinos e de unidade cristã. As correções devem ser suscintas, deixando-se para tratar delas com profundidade em Ensaios Locais.</p>
+              <p>O Ensaio Regional terá a duração de duas horas, e será presidido por um irmão Ancião ou, em caso excepcional, por um Cooperador do Ofício Ministerial, indicado pelo Ancião responsável.</p>
+              <p>Deverão ser observados os seguintes procedimentos: inicia-se cantando um hino com uma introdução e acompanhamento do órgão eletrônico, eleva-se a Deus uma oração e em seguida procede-se à pregação da Palavra. A regência dos hinos ficará sob a responsabilidade do Encarregado Regional designado para o atendimento do referido ensaio, podendo reger no máximo mais um Encarregado Regional, devendo o segundo manter a mesma forma de condução do ensaio sem contradizer o anterior.</p>
+              <p>Não deve ocorrer a apresentação de irmãos de forma isolada.</p>
+              <p>c) <strong>Ensaios Locais:</strong> Sua finalidade é ensaiar de forma objetiva os hinos que apresentaram dificuldades na sua execução durante os Cultos.</p>
+              <p>Estando presente um Ancião ou Cooperador, um deles presidirá o ensaio.</p>
+              <p>Deverão ser observados os seguintes procedimentos: inicia-se elevando a Deus uma oração. Após, o Encarregado de Orquestra procede à afinação da orquestra, e na sequência, ensaiam-se os hinos.</p>
+              <p>Nos Ensaios Locais a regência não será feita do púlpito, podendo ser utilizado um tablado à frente da orquestra para esse fim. A regência será realizada por até dois irmãos Encarregados de Orquestra, iniciando-se pelo irmão Encarregado Local da comum Congregação, que regerá a maior parte do ensaio, devendo o segundo manter a mesma forma de condução do ensaio sem contradizer o anterior.</p>
+              <p>Se estiver presente um Encarregado Regional, este será convidado a reger parte do ensaio. Na eventual impossibilidade do Encarregado Local atender o ensaio de sua comum Congregação, ele deverá comunicar ao Encarregado Regional responsável ou convidar outro Encarregado Local.</p>
+              <p>Os Ensaios Locais devem ter duração de uma hora e meia. Se realizados em dia de Culto, deverá terminar uma hora antes do início do Culto.</p>
+              <p>Deve-se evitar a formação de grupos de determinada categoria de instrumento para participar nos ensaios de outras casas de oração, evitando o desequilíbrio orquestral.</p>
+              <p>d) <strong>Ensaios com a irmandade:</strong> Poderá ser realizado em um dia de Culto, mediante prévia combinação com o Ministério, suprimindo-se a liberdade dos testemunhos (cerca de vinte minutos), com a finalidade de adequar o canto da irmandade com a intensidade, o andamento da orquestra e a expressão dos hinos.</p>
+              <p>e) <strong>Regências</strong>: Haverá regência somente nos Ensaios e nos Grupos de Estudos Musicais. Nos Cultos e demais serviços divinos fica suprimida a regência, salvo se houver algum desencontro momentâneo na orquestra, quando então o encarregado deverá se levantar e reger até uniformizar o andamento. Em ocasiões especiais, e em orquestras de grande porte, havendo necessidade, o Encarregado Local ou Regional poderá reger os primeiros compassos do hino do silêncio e do hino da despedida, visando orientar a orquestra quanto ao andamento e à interpretação.</p>
+              <p>A regência dos hinos deve ser feita de maneira simples, sem gestos exagerados, de forma que todos entendam.</p>
+
+              <h3 id="cap-10" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">10) REUNIÕES DE APERFEIÇOAMENTO MUSICAL</h3>
+              <p>a) <strong>Reuniões de aprimoramento por categoria de instrumento:</strong> Serão realizadas para uniformidade da execução musical, onde as orientações poderão ser ministradas por algum irmão Encarregado Regional, ou irmã Examinadora de Organistas, no caso de órgão eletrônico; havendo necessidade, poderá ser designado um irmão ou irmã, com conhecimento específico na categoria dos instrumentos, em comunhão com o Ministério da região.</p>
+              <p>b) <strong>Reuniões para aprimoramento de Encarregados de Orquestra, Examinadoras de Organistas, Instrutores e Instrutoras da parte musical:</strong> Serão realizadas periodicamente em nível regional, onde serão ministrados conteúdos de proveito para aplicação nas orquestras e aperfeiçoamento dos(as) instrutores(as) nos Grupos de Estudos Musicais.</p>
+
+              <h3 id="cap-11" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">11) DAS EXPRESSÕES MUSICAIS E DIREITOS AUTORAIS</h3>
+              <p>a) <strong>Introdução de expressões musicais:</strong> Deus revelou aos irmãos anciães que não se deve acrescentar ou omitir notas dos nossos hinos, nem fazer acordes, arpejos, floreados ou qualquer inovação que possa tirar-lhes o sentido sacro.</p>
+              <p>b) <strong>Execuções de hinos em eventos:</strong> Os Hinos de Louvores e Súplicas a Deus não devem ser tocados em festas de casamentos, aniversários, confraternizações ou em qualquer outra modalidade de evento estranho aos Santos Cultos. São de propriedade da Congregação Cristã no Brasil, e de uso exclusivo das igrejas da Congregação Cristã.</p>
+              <p>A Congregação Cristã não autoriza o uso de sua denominação nem do seu hinário com outras finalidades.</p>
+              <p>c) <strong>Reprodução de hinos em gravações:</strong> A Congregação Cristã não autoriza gravações de seus Hinos de Louvores e Súplicas a Deus, nem sua comercialização ou distribuição gratuita, e aconselha a que não se faça isso. As poesias de nossos hinos estão devidamente registradas no Registro de Direitos Autorais, no Ministério da Educação e Cultura sob o número 546.522 – 30.12.2011.</p>
+
+              <h3 id="cap-12" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">12) DAS DISPOSIÇÕES FINAIS</h3>
+              <p>a) <strong>Troca de instrumento:</strong> Mudanças de categoria de instrumento só podem ser aprovadas em casos especiais, como impossibilidade de execução do instrumento, para equilíbrio do conjunto musical e adequação aos ensinamentos, após a consideração do Ministério de Anciães e prévia aprovação em teste no novo instrumento.</p>
+              <p>Verificando a necessidade, o Encarregado Local de Orquestra levará o caso para apreciação do Ministério e do Encarregado Regional que atende a localidade. Sendo a deliberação inicial favorável, a troca será submetida à aprovação da reunião dos assuntos musicais de cada região. Após esta aprovação, o músico deve preparar-se para um exame com o Encarregado Regional, no instrumento que irá tocar. Não há necessidade de nova oficialização.</p>
+              <p>b) <strong>Mudança de localidade:</strong> Os irmãos músicos e organistas que mudarem de localidade deverão levar carta de apresentação assinada pelo Ministério de onde faziam sua comum Congregação, na qual deve constar sua condição de participação na orquestra (Reunião de Jovens e Menores, Cultos Oficiais ou se são oficializados), especificando o instrumento que tocavam na comum Congregação anterior. Na localidade onde irão residir devem integrar-se à orquestra, observando as condições necessárias para uma perfeita adaptação ao conjunto musical.</p>
+              <p>As irmãs organistas que mudarem de comum Congregação, só tocarão na comum de destino se houver vaga. Caso contrário, aguardarão que haja vaga para ingressar no rodízio daquela comum Congregação. Terá preferência para ocupar a vaga que surgir, a irmã da comum Congregação que já estiver na fila de espera e em condições de realizar o teste para Culto Oficial.</p>
+              <p>Os Encarregados Regionais e Examinadoras de Organistas não devem realizar nenhum outro teste para músico ou organista já oficializados que chegarem de mudança de outras localidades, independentemente de sua condição musical. Todavia, poderão dar alguns conselhos e instruções a fim de melhorar seus conhecimentos musicais.</p>
+              <p>Músicos que estiverem tocando instrumentos em desconformidade com os ensinamentos e com o Manual de Orientação Orquestral – MOO, ao mudarem para outra localidade ou para o exterior, na carta de apresentação não constará sua condição de músico e nem terá liberdade dada pelo Ministério de origem de participar da orquestra na localidade de destino, e assim permanecerá até que se adeque aos ensinamentos procedendo a troca para um instrumento compatível com a necessidade da orquestra e com os ensinamentos, sendo nesse caso necessária a prévia deliberação do Ministério, seguindo os procedimentos indicados na letra “a” deste item, devendo se submeter ao teste para tocar no novo instrumento, salvo se já aprovado em teste ou exame no instrumento pretendido.</p>
+              <p>c) <strong>Reingresso de músicos e organistas na orquestra:</strong> os músicos e organistas considerados pelo Ministério a se reintegrarem na orquestra, poderão reintegrá-la de acordo com a fase já alcançada anteriormente, iniciando sua participação primeiramente nos Ensaios Locais e, posteriormente, se submeterão a uma avaliação com o Encarregado Local.</p>
+              <p>d) <strong>Formação de conjuntos musicais:</strong> A formação de conjuntos musicais e ou participação em orquestras fora do ambiente da Congregação Cristã é de responsabilidade exclusiva de seus participantes.</p>
+              <p>Outrossim, exortamos nossos caros irmãos músicos e irmãs organistas a terem prudência quanto a fazerem parte de conjuntos musicais outros, profissionalmente ou não, permanecendo na simplicidade e pureza que há em Cristo para não contaminarem sua vida espiritual diante de Deus.</p>
+              <p>e) Casos não contemplados nestas Instruções Regulamentares serão apreciados e deliberados em reunião geral anual de ensinamentos.</p>
+              <p><strong>A Deus, por Jesus Cristo, sejam a honra, o louvor e a glória para sempre. Amém.</strong></p>
+              <p>Histórico e Regulamento para as Orquestras aprovados em Reunião Geral Anual de Ensinamentos – RGE 2026, realizada na Congregação Cristã no Brasil - Complexo Brás, em São Paulo, de 31 de março a 05 de abril de 2026.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-border bg-muted px-4 py-6 text-center text-sm text-muted-foreground">
+      Congregação Cristã no Brasil · Regional Goiânia · Agenda Musical 2027
+    </footer>
+  </div>
+  </div>
 
     <script>
         const firebaseConfig = {
@@ -206,8 +652,977 @@
         const topbar = document.getElementById('topbar');
         const contentArea = document.getElementById('contentArea');
         const contentFrame = document.getElementById('contentFrame');
+        const agendaApp = document.getElementById('agendaApp');
         const userInfo = document.getElementById('userInfo');
         const logoutBtn = document.getElementById('logoutBtn');
+
+
+        // ================= AGENDA =================
+const feriadosMunicipaisRef = db.collection("feriadomunicipal");
+const ensaiosRegionaisRef  = db.collection("ensaioregional");
+const ensaiosLocaisRef     = db.collection("ensaiolocal");
+const igrejasRef           = db.collection("igreja");
+const horasRef             = db.collection("hora");
+const reunioesRef          = db.collection("reuniao");
+const tiposReuniaoRef      = db.collection("tiporeuniao");
+const reuniaoPublicoAlvoRef = db.collection("reuniaopublicoalvo");
+const publicoAlvoRef        = db.collection("publicoalvo");
+const cidadesRef            = db.collection("cidade");
+const funcoesRef            = db.collection("funcao");
+const usuarioFuncaoRef      = db.collection("usuariofuncao");
+const usuariosRef           = db.collection("usuario");
+const setoresRef            = db.collection("setor");
+
+// ===== Navegação entre seções =====
+function mostrarSecao(secao) {
+  ['calendario','reunioes','ensaios-regionais','ensaios-locais','ministerio','secretarios','regulamento'].forEach(s => {
+    const el = document.getElementById('secao-' + s);
+    if (el) el.classList.toggle('hidden-section', s !== secao);
+  });
+  document.querySelectorAll('.agenda-link').forEach(a => {
+    const ativo = a.dataset.secao === secao;
+    a.classList.toggle('bg-primary', ativo);
+    a.classList.toggle('text-primary-foreground', ativo);
+    a.classList.toggle('hover:bg-primary', ativo);
+    if (ativo) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== Constantes do calendário =====
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DIAS_SEMANA = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+const NOMES_DIAS_SEMANA = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const NOMES_MESES_CAP = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MESES_ABREV = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const ANO = 2027;
+
+// ===== Cálculo da Páscoa (algoritmo de Gauss) =====
+function calcularPascoa(ano) {
+  const a = ano % 19;
+  const b = Math.floor(ano / 100);
+  const c = ano % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia);
+}
+
+function somarDias(data, dias) {
+  const d = new Date(data);
+  d.setDate(d.getDate() + dias);
+  return d;
+}
+
+// ===== Feriados nacionais fixos =====
+const FERIADOS_NACIONAIS_FIXOS = [
+  { mes: 1,  dia: 1,  nome: 'Confraternização Universal' },
+  { mes: 4,  dia: 21, nome: 'Tiradentes' },
+  { mes: 5,  dia: 1,  nome: 'Dia do Trabalho' },
+  { mes: 9,  dia: 7,  nome: 'Independência do Brasil' },
+  { mes: 10, dia: 12, nome: 'Nossa Senhora Aparecida' },
+  { mes: 11, dia: 2,  nome: 'Finados' },
+  { mes: 11, dia: 15, nome: 'Proclamação da República' },
+  { mes: 11, dia: 20, nome: 'Dia da Consciência Negra' },
+  { mes: 12, dia: 25, nome: 'Natal' }
+];
+
+const PONTOS_FACULTATIVOS_MANUAIS = [];
+
+// ===== Feriados municipais/estaduais =====
+let FERIADOS_MUNICIPAIS = [];
+
+async function carregarFeriadosMunicipais() {
+  try {
+    const snap = await feriadosMunicipaisRef.get();
+    FERIADOS_MUNICIPAIS = [];
+    snap.forEach(d => {
+      const f = d.data();
+      if (!f.fermun_data || !f.fermun_descricao) return;
+      const partes = String(f.fermun_data).split('/');
+      if (partes.length !== 2) return;
+      const dia = Number(partes[0]);
+      const mes = Number(partes[1]);
+      if (!dia || !mes) return;
+      FERIADOS_MUNICIPAIS.push({ mes, dia, nome: f.fermun_descricao, tipo: 'municipal' });
+    });
+  } catch (err) {
+    console.error('Erro ao carregar feriados municipais:', err);
+    FERIADOS_MUNICIPAIS = [];
+  }
+}
+
+// ===== Parser de data genérico =====
+function parseDataGenerica(str) {
+  const s = String(str || '').trim();
+  let partes = s.split('/');
+  if (partes.length === 3) {
+    const dia = Number(partes[0]);
+    const mes = Number(partes[1]);
+    const ano = Number(partes[2]);
+    if (dia && mes && ano) return { dia, mes, ano };
+  }
+  partes = s.split('-');
+  if (partes.length === 3) {
+    const ano = Number(partes[0]);
+    const mes = Number(partes[1]);
+    const dia = Number(partes[2]);
+    if (dia && mes && ano) return { dia, mes, ano };
+  }
+  return null;
+}
+
+function formatarDataBR(str) {
+  const s = String(str || '').trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+  const p = s.split('-');
+  if (p.length === 3) return `${p[2]}/${p[1]}/${p[0]}`;
+  return s;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== Ensaios regionais (calendário) =====
+let ENSAIOS_REGIONAIS_CALENDARIO = {};
+
+async function carregarEnsaiosRegionaisCalendario() {
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
+    });
+
+    const snap = await ensaiosRegionaisRef.get();
+    ENSAIOS_REGIONAIS_CALENDARIO = {};
+
+    snap.forEach(d => {
+      const e = d.data();
+      const parsed = parseDataGenerica(e.ensreg_data);
+      if (!parsed) return;
+      if (parsed.ano !== ANO) return;
+      const chave = `${parsed.mes}-${parsed.dia}`;
+      const igrejaNome = igrejasCache[e.ensreg_igreja_id] || "(igreja não encontrada)";
+      if (!ENSAIOS_REGIONAIS_CALENDARIO[chave]) ENSAIOS_REGIONAIS_CALENDARIO[chave] = [];
+      ENSAIOS_REGIONAIS_CALENDARIO[chave].push({ hora: e.ensreg_hora || "", igreja: igrejaNome });
+    });
+
+    Object.values(ENSAIOS_REGIONAIS_CALENDARIO).forEach(lista => {
+      lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    });
+  } catch (err) {
+    console.error('Erro ao carregar ensaios regionais:', err);
+    ENSAIOS_REGIONAIS_CALENDARIO = {};
+  }
+}
+
+// ===== Ensaios locais (calendário) =====
+let ENSAIOS_LOCAIS_CALENDARIO = {};
+
+function mesesPorPeriodicidade(periodicidade) {
+  switch (String(periodicidade || '').toUpperCase()) {
+    case 'T':   return [1,2,3,4,5,6,7,8,9,10,11,12];
+    case 'I':   return [1,3,5,7,9,11];
+    case 'P':   return [2,4,6,8,10,12];
+    case '3M1': return [1,4,7,10];
+    case '3M2': return [2,5,8,11];
+    case '3M3': return [3,6,9,12];
+    default:    return [];
+  }
+}
+
+function diasNoMes(ano, mes) { return new Date(ano, mes, 0).getDate(); }
+
+function calcularDiaDoMes(ano, mes, diaSemana, semana) {
+  const primeiro = new Date(ano, mes - 1, 1);
+  const primeiroDiaSemana = primeiro.getDay();
+  const offset = (diaSemana - primeiroDiaSemana + 7) % 7;
+  const diaBase = 1 + offset;
+  if (semana === 1) return diaBase <= diasNoMes(ano, mes) ? diaBase : null;
+  if (semana >= 2 && semana <= 4) {
+    const dia = diaBase + (semana - 1) * 7;
+    return dia <= diasNoMes(ano, mes) ? dia : null;
+  }
+  if (semana === 5) {
+    const dia5 = diaBase + 4 * 7;
+    if (dia5 <= diasNoMes(ano, mes)) return dia5;
+    const dia4 = diaBase + 3 * 7;
+    return dia4 <= diasNoMes(ano, mes) ? dia4 : null;
+  }
+  return null;
+}
+
+async function carregarEnsaiosLocaisCalendario() {
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = {
+        nome: ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id,
+        cidade: ig.igr_cidade || ig.igreja_cidade || ig.cidade || ""
+      };
+    });
+
+    const horasSnap = await horasRef.get();
+    const horasCache = {};
+    horasSnap.forEach(d => {
+      const h = d.data();
+      horasCache[d.id] = h.hor_hora || "";
+    });
+
+    const snap = await ensaiosLocaisRef.get();
+    ENSAIOS_LOCAIS_CALENDARIO = {};
+
+    snap.forEach(d => {
+      const e = d.data();
+      const diaSemana = Number(e.ensloc_dia_semana);
+      const semana = Number(e.ensloc_semana);
+      const periodicidade = e.ensloc_periodicidade;
+      if (isNaN(diaSemana) || diaSemana < 0 || diaSemana > 6) return;
+      if (isNaN(semana) || semana < 1 || semana > 5) return;
+      const meses = mesesPorPeriodicidade(periodicidade);
+      if (!meses.length) return;
+
+      const hora = horasCache[e.ensloc_hora] || "";
+      const igreja = igrejasCache[e.ensloc_igreja_id] || { nome: "(local não encontrado)", cidade: "" };
+
+      meses.forEach(mes => {
+        const dia = calcularDiaDoMes(ANO, mes, diaSemana, semana);
+        if (!dia) return;
+        const chave = `${mes}-${dia}`;
+        if (!ENSAIOS_LOCAIS_CALENDARIO[chave]) ENSAIOS_LOCAIS_CALENDARIO[chave] = [];
+        ENSAIOS_LOCAIS_CALENDARIO[chave].push({ hora, nome: igreja.nome, cidade: igreja.cidade });
+      });
+    });
+
+    Object.values(ENSAIOS_LOCAIS_CALENDARIO).forEach(lista => {
+      lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    });
+  } catch (err) {
+    console.error('Erro ao carregar ensaios locais:', err);
+    ENSAIOS_LOCAIS_CALENDARIO = {};
+  }
+}
+
+// ===== Reuniões (calendário) =====
+let REUNIOES_CALENDARIO = {};
+
+async function carregarReunioesCalendario() {
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
+    });
+
+    const tiposSnap = await tiposReuniaoRef.get();
+    const tiposCache = {};
+    tiposSnap.forEach(d => {
+      const t = d.data();
+      tiposCache[d.id] = t.tipreu_nome || t.tipo_nome || t.nome || t.tipreu_descricao || d.id;
+    });
+
+    const snap = await reunioesRef.get();
+    REUNIOES_CALENDARIO = {};
+
+    snap.forEach(d => {
+      const r = d.data();
+      const data = parseDataGenerica(r.reu_data);
+      if (!data) return;
+      if (data.ano !== ANO) return;
+      const chave = `${data.mes}-${data.dia}`;
+      const igrejaNome = igrejasCache[r.reu_igreja] || "(igreja não encontrada)";
+      const tipoNome = tiposCache[r.reu_tipreu_id] || "";
+      if (!REUNIOES_CALENDARIO[chave]) REUNIOES_CALENDARIO[chave] = [];
+      REUNIOES_CALENDARIO[chave].push({ hora: r.reu_hora || "", igreja: igrejaNome, tipo: tipoNome });
+    });
+
+    Object.values(REUNIOES_CALENDARIO).forEach(lista => {
+      lista.sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
+    });
+  } catch (err) {
+    console.error('Erro ao carregar reuniões:', err);
+    REUNIOES_CALENDARIO = {};
+  }
+}
+
+// ===== Monta FERIADOS do ano =====
+function montarFeriadosDoAno(ano) {
+  const feriados = {};
+  function adicionar(mes, dia, nome, tipo) {
+    if (!feriados[mes]) feriados[mes] = {};
+    feriados[mes][dia] = { nome, tipo };
+  }
+  FERIADOS_NACIONAIS_FIXOS.forEach(f => adicionar(f.mes, f.dia, f.nome, 'nacional'));
+
+  const pascoa = calcularPascoa(ano);
+  const carnavalSegunda = somarDias(pascoa, -48);
+  const carnavalTerca   = somarDias(pascoa, -47);
+  const sextaSanta      = somarDias(pascoa, -2);
+  const corpusChristi   = somarDias(pascoa, 60);
+  adicionar(carnavalSegunda.getMonth() + 1, carnavalSegunda.getDate(), 'Carnaval (segunda-feira)', 'ponto-facultativo');
+  adicionar(carnavalTerca.getMonth() + 1,   carnavalTerca.getDate(),   'Carnaval (terça-feira)',   'ponto-facultativo');
+  adicionar(sextaSanta.getMonth() + 1,      sextaSanta.getDate(),      'Paixão de Cristo',         'nacional');
+  adicionar(corpusChristi.getMonth() + 1,   corpusChristi.getDate(),   'Corpus Christi',           'ponto-facultativo');
+
+  FERIADOS_MUNICIPAIS.forEach(f => adicionar(f.mes, f.dia, f.nome, f.tipo));
+  PONTOS_FACULTATIVOS_MANUAIS.forEach(f => adicionar(f.mes, f.dia, f.nome, 'ponto-facultativo'));
+  return feriados;
+}
+
+let FERIADOS = {};
+
+// ===== Renderizar meses (calendário) =====
+function renderizarMeses() {
+  const container = document.getElementById('mesesContainer');
+  let html = '';
+  for (let mes = 1; mes <= 12; mes++) {
+    const primeiroDia = new Date(ANO, mes - 1, 1).getDay();
+    const diasNoMesQtd = new Date(ANO, mes, 0).getDate();
+    html += `<div class="h-fit overflow-hidden rounded-md border border-foreground/70">`;
+    html += `<h3 class="bg-primary py-1.5 text-center text-base font-bold text-primary-foreground">${MESES[mes-1]} ${ANO}</h3>`;
+    html += `<div class="grid grid-cols-7 bg-secondary text-center text-xs font-medium">`;
+    DIAS_SEMANA.forEach(d => html += `<span class="py-1 text-[0.7rem] font-semibold">${d}</span>`);
+    html += `</div><div class="grid grid-cols-7 p-1">`;
+    for (let i = 0; i < primeiroDia; i++) html += `<span></span>`;
+    for (let dia = 1; dia <= diasNoMesQtd; dia++) {
+      const feriado = FERIADOS[mes] && FERIADOS[mes][dia];
+      const chave = `${mes}-${dia}`;
+      const ensaiosRegionais = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
+      const ensaiosLocais = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
+      const reunioes = REUNIOES_CALENDARIO[chave] || [];
+      let classes = 'dia-btn';
+      if (feriado) {
+        if (feriado.tipo === 'nacional') classes += ' dia-feriado';
+        else if (feriado.tipo === 'ponto-facultativo') classes += ' dia-ponto-facultativo';
+        else if (feriado.tipo === 'estadual' || feriado.tipo === 'municipal') classes += ' dia-feriado';
+      }
+      if (ensaiosLocais.length) classes += ' dia-ensaio-local';
+      if (ensaiosRegionais.length) classes += ' dia-ensaio-regional';
+      if (reunioes.length) classes += ' dia-reuniao';
+      html += `<button type="button" aria-label="${dia} de ${MESES[mes-1]}" aria-pressed="false" class="${classes}" data-dia="${dia}" data-mes="${mes}">${dia}</button>`;
+    }
+    const totalCelulas = primeiroDia + diasNoMesQtd;
+    const restantes = (7 - (totalCelulas % 7)) % 7;
+    for (let i = 0; i < restantes; i++) html += `<span></span>`;
+    html += `</div>`;
+    const feriadosMes = FERIADOS[mes] || {};
+    const chaves = Object.keys(feriadosMes).map(Number).sort((a,b) => a - b);
+    if (chaves.length) {
+      html += `<ul class="border-t border-border px-2 py-1.5 text-xs">`;
+      chaves.forEach(d => {
+        const f = feriadosMes[d];
+        const dd = String(d).padStart(2, '0');
+        const mm = String(mes).padStart(2, '0');
+        let sufixo = '';
+        if (f.tipo === 'nacional') sufixo = 'Nacional';
+        else if (f.tipo === 'ponto-facultativo') sufixo = 'Ponto facultativo - Nacional';
+        else if (f.tipo === 'estadual') sufixo = 'Estadual';
+        else if (f.tipo === 'municipal') sufixo = 'Municipal';
+        html += `<li><button type="button" class="flex w-full gap-2 py-0.5 text-left hover:text-primary" data-dia="${d}" data-mes="${mes}"><span class="shrink-0 font-bold text-destructive">${dd}/${mm}</span><span class="min-w-0">${f.nome} - ${sufixo}</span></button></li>`;
+      });
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  }
+  container.innerHTML = html;
+  container.querySelectorAll('button[data-dia]').forEach(btn => {
+    btn.addEventListener('click', () => selecionarDia(Number(btn.dataset.mes), Number(btn.dataset.dia)));
+  });
+}
+
+// ===== Selecionar dia =====
+function selecionarDia(mes, dia) {
+  document.querySelectorAll('#mesesContainer .dia-btn').forEach(b => {
+    b.setAttribute('aria-pressed', 'false');
+    b.classList.remove('dia-selecionado');
+  });
+  const btn = document.querySelector(`#mesesContainer .dia-btn[data-mes="${mes}"][data-dia="${dia}"]`);
+  if (btn) { btn.setAttribute('aria-pressed', 'true'); btn.classList.add('dia-selecionado'); }
+
+  const data = new Date(ANO, mes - 1, dia);
+  document.getElementById('diaSemana').textContent = NOMES_DIAS_SEMANA[data.getDay()];
+  document.getElementById('dataSelecionada').textContent = `${dia} de ${MESES[mes-1]} de ${ANO}`;
+
+  const painel = document.getElementById('painelDia');
+  let html = '';
+
+  const feriado = FERIADOS[mes] && FERIADOS[mes][dia];
+  if (feriado) {
+    const sufixo = feriado.tipo === 'nacional' ? 'Nacional'
+      : feriado.tipo === 'ponto-facultativo' ? 'Ponto facultativo - Nacional'
+      : feriado.tipo === 'estadual' ? 'Estadual' : 'Municipal';
+    html += `<p class="font-semibold text-destructive">${feriado.nome} <span class="font-normal">· ${sufixo}</span></p>`;
+  }
+
+  const chave = `${mes}-${dia}`;
+  const ensaiosRegionais = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
+  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Ensaios regionais (${ensaiosRegionais.length})</h3>`;
+  if (ensaiosRegionais.length) {
+    html += `<ul>` + ensaiosRegionais.map(e =>
+      `<li class="flex gap-3 border-b border-border py-1.5 last:border-0"><span class="w-11 shrink-0 font-semibold tabular-nums">${e.hora}</span><span class="min-w-0">${e.igreja}</span></li>`
+    ).join('') + `</ul>`;
+  } else {
+    html += `<p class="text-muted-foreground">Nenhum neste dia.</p>`;
+  }
+  html += `</div>`;
+
+  const ensaiosLocais = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
+  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Ensaios locais (${ensaiosLocais.length})</h3>`;
+  if (ensaiosLocais.length) {
+    html += `<ul>` + ensaiosLocais.map(l =>
+      `<li class="flex gap-3 border-b border-border py-1.5 last:border-0"><span class="w-11 shrink-0 font-semibold tabular-nums">${l.hora}</span><span class="min-w-0">${l.nome}${l.cidade ? `<span class="block text-xs text-muted-foreground">${l.cidade}</span>` : ''}</span></li>`
+    ).join('') + `</ul>`;
+  } else {
+    html += `<p class="text-muted-foreground">Nenhum neste dia.</p>`;
+  }
+  html += `</div>`;
+
+  const reunioes = REUNIOES_CALENDARIO[chave] || [];
+  html += `<div><h3 class="mb-1 text-base font-bold uppercase text-foreground">Reuniões (${reunioes.length})</h3>`;
+  if (reunioes.length) {
+    html += `<ul>` + reunioes.map(r =>
+      `<li class="flex gap-3 border-b border-border py-1.5 last:border-0"><span class="w-11 shrink-0 font-semibold tabular-nums">${r.hora}</span><span class="min-w-0">${r.tipo}${r.igreja ? `<span class="block text-xs text-muted-foreground">${r.igreja}</span>` : ''}</span></li>`
+    ).join('') + `</ul>`;
+  } else {
+    html += `<p class="text-muted-foreground">Nenhuma neste dia.</p>`;
+  }
+  html += `</div>`;
+
+  painel.innerHTML = html;
+}
+
+// ===== SEÇÃO ENSAIOS REGIONAIS =====
+async function carregarEnsaiosRegionaisSecao() {
+  const container = document.getElementById('ensaiosRegionaisContainer');
+  container.innerHTML = '<p class="text-muted-foreground">Carregando ensaios regionais...</p>';
+
+  try {
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
+    });
+
+    const snap = await ensaiosRegionaisRef.get();
+    const porMes = {};
+    snap.forEach(d => {
+      const e = d.data();
+      const parsed = parseDataGenerica(e.ensreg_data);
+      if (!parsed) return;
+      if (parsed.ano !== ANO) return;
+      const local = igrejasCache[e.ensreg_igreja_id] || "(igreja não encontrada)";
+      if (!porMes[parsed.mes]) porMes[parsed.mes] = [];
+      porMes[parsed.mes].push({ dia: parsed.dia, hora: e.ensreg_hora || "", local });
+    });
+
+    Object.values(porMes).forEach(lista => {
+      lista.sort((a, b) => {
+        if (a.dia !== b.dia) return a.dia - b.dia;
+        return String(a.hora).localeCompare(String(b.hora));
+      });
+    });
+
+    let html = '';
+    for (let mes = 1; mes <= 12; mes++) {
+      const itens = porMes[mes] || [];
+      html += `<section class="overflow-hidden rounded-md border border-foreground/70">`;
+      html += `<h2 class="bg-secondary py-1.5 text-center text-lg font-bold">${NOMES_MESES_CAP[mes-1]}</h2>`;
+      html += `<table class="w-full text-sm"><tbody>`;
+
+      if (!itens.length) {
+        html += `<tr><td colspan="3" class="px-2 py-4 text-center text-muted-foreground">Nenhum ensaio neste mês.</td></tr>`;
+      } else {
+        itens.forEach(it => {
+          const feriado = FERIADOS[mes] && FERIADOS[mes][it.dia];
+          const tdDataClass = `w-20 px-2 py-1.5 font-bold tabular-nums whitespace-nowrap ${feriado ? 'text-destructive' : ''}`;
+          const dd = String(it.dia).padStart(2, '0');
+          const mm = String(mes).padStart(2, '0');
+          html += `<tr class="border-t border-border">`;
+          html += `<td class="${tdDataClass}">${dd}/${mm}</td>`;
+          html += `<td class="w-12 px-1 py-1.5 font-semibold tabular-nums">${escapeHtml(it.hora)}</td>`;
+          html += `<td class="px-2 py-1.5">${escapeHtml(it.local)}</td>`;
+          html += `</tr>`;
+        });
+      }
+
+      html += `</tbody></table>`;
+
+      const feriadosMes = FERIADOS[mes] || {};
+      const chaves = Object.keys(feriadosMes).map(Number).sort((a, b) => a - b);
+      if (chaves.length) {
+        html += `<ul class="border-t border-border bg-muted px-2 py-2 text-xs font-semibold text-destructive">`;
+        chaves.forEach(d => {
+          const f = feriadosMes[d];
+          const dd = String(d).padStart(2, '0');
+          const mm = String(mes).padStart(2, '0');
+          let sufixo = '';
+          if (f.tipo === 'nacional') sufixo = 'Nacional';
+          else if (f.tipo === 'ponto-facultativo') sufixo = 'Ponto facultativo - Nacional';
+          else if (f.tipo === 'estadual') sufixo = 'Estadual';
+          else if (f.tipo === 'municipal') sufixo = 'Municipal';
+          html += `<li>${dd}/${mm} – ${escapeHtml(f.nome)} (${sufixo})</li>`;
+        });
+        html += `</ul>`;
+      }
+
+      html += `</section>`;
+    }
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Erro ao carregar ensaios regionais (seção):', err);
+    container.innerHTML = `<p class="text-destructive">Erro ao carregar ensaios regionais: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// ===== SEÇÃO REUNIÕES MINISTERIAIS =====
+async function carregarReunioesMinisteriais() {
+  const container = document.getElementById('reunioesContainer');
+  container.innerHTML = '<p class="text-muted-foreground">Carregando reuniões...</p>';
+
+  try {
+    const tiposSnap = await tiposReuniaoRef.get();
+    const tiposCache = {};
+    tiposSnap.forEach(d => {
+      const t = d.data();
+      tiposCache[d.id] = t.tipreu_nome || t.tipo_nome || t.nome || t.tipreu_descricao || d.id;
+    });
+
+    const publicosSnap = await publicoAlvoRef.get();
+    const publicosCache = {};
+    publicosSnap.forEach(d => {
+      const p = d.data();
+      publicosCache[d.id] = p.pubalv_publicoalvo || d.id;
+    });
+
+    const vinculosSnap = await reuniaoPublicoAlvoRef.get();
+    const vinculosPorReuniao = {};
+    vinculosSnap.forEach(d => {
+      const v = d.data();
+      if (!vinculosPorReuniao[v.reupubalv_reuniao_id]) vinculosPorReuniao[v.reupubalv_reuniao_id] = [];
+      vinculosPorReuniao[v.reupubalv_reuniao_id].push(v.reupubalv_publicoalvo_id);
+    });
+
+    const reunioesSnap = await reunioesRef.get();
+    const porTipo = {};
+    reunioesSnap.forEach(d => {
+      const r = d.data();
+      const tipoId = r.reu_tipreu_id || "";
+      if (!tipoId) return;
+      const pubIds = vinculosPorReuniao[d.id] || [];
+      const pubNomes = pubIds.map(id => publicosCache[id] || "(público não encontrado)");
+      if (!porTipo[tipoId]) porTipo[tipoId] = [];
+      porTipo[tipoId].push({ data: r.reu_data || "", hora: r.reu_hora || "", publicos: pubNomes });
+    });
+
+    Object.values(porTipo).forEach(lista => {
+      lista.sort((a, b) => {
+        const da = String(a.data) + " " + String(a.hora);
+        const db = String(b.data) + " " + String(b.hora);
+        return da.localeCompare(db);
+      });
+    });
+
+    const tiposIds = Object.keys(porTipo).sort((a, b) => {
+      const na = tiposCache[a] || a;
+      const nb = tiposCache[b] || b;
+      return na.localeCompare(nb, "pt-BR");
+    });
+
+    if (!tiposIds.length) {
+      container.innerHTML = '<p class="text-muted-foreground">Nenhuma reunião cadastrada.</p>';
+      return;
+    }
+
+    let html = '';
+    tiposIds.forEach(tipoId => {
+      const tipoNome = tiposCache[tipoId] || "(tipo não encontrado)";
+      const lista = porTipo[tipoId];
+      html += `<section class="overflow-hidden rounded-md border border-foreground/70 mb-8">`;
+      html += `<h2 class="bg-secondary px-4 py-3 text-lg font-bold text-primary">${escapeHtml(tipoNome)}</h2>`;
+      html += `<table class="w-full text-sm">`;
+      html += `<thead class="bg-muted"><tr>`;
+      html += `<th scope="col" class="px-2 py-3 text-left sm:px-4">Data</th>`;
+      html += `<th scope="col" class="px-2 py-3 text-left sm:px-4">Horário</th>`;
+      html += `<th scope="col" class="px-2 py-3 text-left sm:px-4">Público-Alvo</th>`;
+      html += `</tr></thead><tbody>`;
+      lista.forEach(r => {
+        const pubTexto = r.publicos.length ? r.publicos.join(" _ ") : "(nenhum)";
+        html += `<tr class="border-t border-border">`;
+        html += `<td class="whitespace-nowrap px-2 py-3 font-bold tabular-nums align-top sm:px-4">${escapeHtml(formatarDataBR(r.data))}</td>`;
+        html += `<td class="whitespace-nowrap px-2 py-3 font-semibold tabular-nums align-top sm:px-4">${escapeHtml(r.hora)}</td>`;
+        html += `<td class="px-2 py-3 leading-relaxed sm:px-4">${escapeHtml(pubTexto)}</td>`;
+        html += `</tr>`;
+      });
+      html += `</tbody></table></section>`;
+    });
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Erro ao carregar reuniões ministeriais:', err);
+    container.innerHTML = `<p class="text-destructive">Erro ao carregar reuniões: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// ===== SEÇÃO ENSAIOS LOCAIS =====
+let mesAtivoEnsaiosLocais = 1;
+let cidadeFiltro = '';
+let buscaFiltro = '';
+let cidadesCache = {};
+
+async function carregarCidades() {
+  try {
+    const snap = await cidadesRef.get();
+    cidadesCache = {};
+    snap.forEach(d => {
+      const c = d.data();
+      cidadesCache[d.id] = c.cid_nome || d.id;
+    });
+  } catch (err) {
+    console.error('Erro ao carregar cidades:', err);
+    cidadesCache = {};
+  }
+}
+
+function preencherFiltroCidades() {
+  const select = document.getElementById('filtroCidade');
+  const nomes = Object.values(cidadesCache).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  let html = '<option value="">Todas as cidades</option>';
+  nomes.forEach(nome => {
+    html += `<option value="${escapeHtml(nome)}">${escapeHtml(nome)}</option>`;
+  });
+  select.innerHTML = html;
+}
+
+function renderizarBotoesMes() {
+  const container = document.getElementById('botoesMes');
+  let html = '';
+  for (let m = 1; m <= 12; m++) {
+    const ativo = m === mesAtivoEnsaiosLocais;
+    const cls = ativo
+      ? 'shrink-0 rounded-sm border px-3 py-1.5 text-sm font-medium capitalize border-primary bg-primary text-primary-foreground hover:bg-primary'
+      : 'shrink-0 rounded-sm border border-border px-3 py-1.5 text-sm font-medium capitalize hover:bg-secondary';
+    html += `<button type="button" aria-pressed="${ativo}" class="${cls}" data-mes="${m}">${MESES_ABREV[m-1]}</button>`;
+  }
+  container.innerHTML = html;
+  container.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mesAtivoEnsaiosLocais = Number(btn.dataset.mes);
+      renderizarBotoesMes();
+      renderizarEnsaiosLocais();
+    });
+  });
+}
+
+function renderizarEnsaiosLocais() {
+  const container = document.getElementById('ensaiosLocaisContainer');
+  const contador = document.getElementById('contadorEnsaios');
+
+  const dias = [];
+  for (let dia = 1; dia <= 31; dia++) {
+    const chave = `${mesAtivoEnsaiosLocais}-${dia}`;
+    if (ENSAIOS_LOCAIS_CALENDARIO[chave]) dias.push({ dia, chave });
+  }
+  dias.sort((a, b) => a.dia - b.dia);
+
+  let total = 0;
+  let html = '';
+
+  dias.forEach(({ dia, chave }) => {
+    let itens = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
+    if (cidadeFiltro) itens = itens.filter(i => i.cidade === cidadeFiltro);
+    if (buscaFiltro) {
+      const q = buscaFiltro.toLowerCase();
+      itens = itens.filter(i => String(i.nome || '').toLowerCase().includes(q));
+    }
+    if (!itens.length) return;
+    total += itens.length;
+
+    const dataObj = new Date(ANO, mesAtivoEnsaiosLocais - 1, dia);
+    const diaSemana = NOMES_DIAS_SEMANA[dataObj.getDay()];
+    const feriado = FERIADOS[mesAtivoEnsaiosLocais] && FERIADOS[mesAtivoEnsaiosLocais][dia];
+    const spanDataClass = feriado ? 'text-destructive' : '';
+    const spanInfo = feriado ? `${diaSemana} · ${feriado.nome}` : diaSemana;
+
+    html += `<section class="overflow-hidden rounded-md border border-border">`;
+    html += `<h2 class="flex flex-wrap items-baseline gap-x-3 bg-secondary px-3 py-2 text-lg font-bold">`;
+    html += `<span class="${spanDataClass}">${String(dia).padStart(2, '0')}/${String(mesAtivoEnsaiosLocais).padStart(2, '0')}</span>`;
+    html += `<span class="text-sm font-medium text-muted-foreground">${escapeHtml(spanInfo)}</span>`;
+    html += `</h2>`;
+    html += `<ul class="grid sm:grid-cols-2 lg:grid-cols-3">`;
+    itens.forEach(it => {
+      html += `<li class="flex gap-3 border-t border-border px-3 py-2 text-sm">`;
+      html += `<span class="w-11 shrink-0 font-semibold tabular-nums">${escapeHtml(it.hora)}</span>`;
+      html += `<span class="min-w-0">${escapeHtml(it.nome)}${it.cidade ? `<span class="block text-xs text-muted-foreground">${escapeHtml(it.cidade)}</span>` : ''}</span>`;
+      html += `</li>`;
+    });
+    html += `</ul></section>`;
+  });
+
+  container.innerHTML = html || `<p class="text-muted-foreground">Nenhum ensaio local encontrado para os filtros selecionados.</p>`;
+  contador.textContent = `${total} ensaios em ${MESES[mesAtivoEnsaiosLocais-1]} de ${ANO}`;
+}
+
+// ===== SEÇÃO MINISTÉRIO (dinâmica) =====
+async function carregarMinisterioSecao() {
+  const container = document.getElementById('ministerioContainer');
+  container.innerHTML = '<p class="text-muted-foreground">Carregando ministério...</p>';
+
+  try {
+    const funcoesSnap = await funcoesRef.get();
+    const funcoesMinisterio = [];
+    funcoesSnap.forEach(d => {
+      const f = d.data();
+      if (String(f.fun_tipofuncao || '').toUpperCase() === 'M') {
+        funcoesMinisterio.push({ id: d.id, nome: f.fun_nome || d.id });
+      }
+    });
+    funcoesMinisterio.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    const vinculosSnap = await usuarioFuncaoRef.get();
+    const usuariosPorFuncao = {};
+    vinculosSnap.forEach(d => {
+      const v = d.data();
+      if (!v.usufun_funcao_id || !v.usufun_usuario_id) return;
+      if (!usuariosPorFuncao[v.usufun_funcao_id]) usuariosPorFuncao[v.usufun_funcao_id] = [];
+      usuariosPorFuncao[v.usufun_funcao_id].push(v.usufun_usuario_id);
+    });
+
+    const usuariosSnap = await usuariosRef.get();
+    const usuariosCache = {};
+    usuariosSnap.forEach(d => {
+      const u = d.data();
+      usuariosCache[d.id] = {
+        nome: u.usu_nome || d.id,
+        igrId: u.usu_igr_id || ""
+      };
+    });
+
+    const igrejasSnap = await igrejasRef.get();
+    const igrejasCache = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
+    });
+
+    if (!funcoesMinisterio.length) {
+      container.innerHTML = '<p class="text-muted-foreground">Nenhuma função do tipo Ministério cadastrada.</p>';
+      return;
+    }
+
+    let html = '';
+    funcoesMinisterio.forEach(funcao => {
+      const usuarioIds = usuariosPorFuncao[funcao.id] || [];
+      const linhas = usuarioIds.map(usuId => {
+        const u = usuariosCache[usuId] || {};
+        const igrejaId = u.igrId || "";
+        return {
+          nome: u.nome || "(usuário não encontrado)",
+          local: igrejasCache[igrejaId] || "(igreja não encontrada)"
+        };
+      }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+      html += `<section>`;
+      html += `<h2 class="text-2xl font-bold uppercase text-primary">${escapeHtml(funcao.nome)} <span class="text-base font-semibold text-muted-foreground">(${linhas.length})</span></h2>`;
+      html += `<div class="mt-3 overflow-x-auto rounded-md border border-foreground/70">`;
+      html += `<table class="w-full min-w-[34rem] text-sm">`;
+      html += `<thead class="bg-secondary text-left"><tr><th class="w-10 px-2 py-2"></th>`;
+      html += `<th class="px-2 py-2 font-bold">Nome completo</th>`;
+      html += `<th class="px-2 py-2 font-bold">Comum Congregação</th>`;
+      html += `</tr></thead><tbody>`;
+
+      if (!linhas.length) {
+        html += `<tr><td colspan="3" class="px-2 py-4 text-center text-muted-foreground">Nenhum registro encontrado.</td></tr>`;
+      } else {
+        linhas.forEach((it, idx) => {
+          html += `<tr class="border-t border-border">`;
+          html += `<td class="px-2 py-1.5 font-bold tabular-nums">${idx + 1}</td>`;
+          html += `<td class="px-2 py-1.5 font-semibold">${escapeHtml(it.nome)}</td>`;
+          html += `<td class="px-2 py-1.5">${escapeHtml(it.local)}</td>`;
+          html += `</tr>`;
+        });
+      }
+
+      html += `</tbody></table></div></section>`;
+    });
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Erro ao carregar ministério:', err);
+    container.innerHTML = `<p class="text-destructive">Erro ao carregar ministério: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// ===== SEÇÃO SECRETÁRIOS (dinâmica) =====
+async function carregarSecretariosSecao() {
+  const container = document.getElementById('secretariosContainer');
+  container.innerHTML = '<p class="text-muted-foreground">Carregando secretários...</p>';
+
+  try {
+    // 1) Funções do tipo Secretário (fun_tipofuncao = 'S')
+    const funcoesSnap = await funcoesRef.get();
+    const funcoesSecretario = [];
+    funcoesSnap.forEach(d => {
+      const f = d.data();
+      if (String(f.fun_tipofuncao || '').toUpperCase() === 'S') {
+        funcoesSecretario.push({ id: d.id, nome: f.fun_nome || d.id });
+      }
+    });
+    funcoesSecretario.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+    // 2) Vínculos usuario-função
+    const vinculosSnap = await usuarioFuncaoRef.get();
+    const usuariosPorFuncao = {};
+    vinculosSnap.forEach(d => {
+      const v = d.data();
+      if (!v.usufun_funcao_id || !v.usufun_usuario_id) return;
+      if (!usuariosPorFuncao[v.usufun_funcao_id]) usuariosPorFuncao[v.usufun_funcao_id] = [];
+      usuariosPorFuncao[v.usufun_funcao_id].push(v.usufun_usuario_id);
+    });
+
+    // 3) Usuários (id → { nome, whatsapp, igrId, funcao })
+    const usuariosSnap = await usuariosRef.get();
+    const usuariosCache = {};
+    usuariosSnap.forEach(d => {
+      const u = d.data();
+      usuariosCache[d.id] = {
+        nome: u.usu_nome || d.id,
+        whatsapp: u.usu_whatsapp || "",
+        igrId: u.usu_igr_id || "",
+        funcao: u.usu_funcao || ""
+      };
+    });
+
+    // 4) Igrejas (id → setorId)
+    const igrejasSnap = await igrejasRef.get();
+    const igrejaSetorId = {};
+    igrejasSnap.forEach(d => {
+      const ig = d.data();
+      igrejaSetorId[d.id] = ig.igr_set_id || ig.igreja_set_id || "";
+    });
+
+    // 5) Setores (id → nome)
+    const setoresSnap = await setoresRef.get();
+    const setoresCache = {};
+    setoresSnap.forEach(d => {
+      const s = d.data();
+      setoresCache[d.id] = s.set_nome || d.id;
+    });
+
+    if (!funcoesSecretario.length) {
+      container.innerHTML = '<p class="text-muted-foreground">Nenhuma função do tipo Secretário cadastrada.</p>';
+      return;
+    }
+
+    let html = '';
+    funcoesSecretario.forEach(funcao => {
+      const usuarioIds = usuariosPorFuncao[funcao.id] || [];
+
+      // Decide o critério da 3ª coluna pela função da tabela
+      const nomeFuncaoNorm = String(funcao.nome || '').trim().toUpperCase();
+      const usarUsuFuncao = nomeFuncaoNorm.includes("SECRETÁRIOS REGIONAIS");
+
+      const linhas = usuarioIds.map(usuId => {
+        const u = usuariosCache[usuId] || {};
+
+        let setorTexto = "";
+        if (usarUsuFuncao) {
+          // Para "Secretários Regionais": mostra usu_funcao (se existir e não vazio)
+          setorTexto = (u.funcao && String(u.funcao).trim()) ? u.funcao.trim() : "";
+        } else {
+          // Demais casos: busca o setor via igreja
+          const setorId = igrejaSetorId[u.igrId] || "";
+          setorTexto = setoresCache[setorId] || "";
+        }
+
+        return {
+          nome: u.nome || "(usuário não encontrado)",
+          telefone: u.whatsapp || "",
+          setor: setorTexto
+        };
+      }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+      html += `<section>`;
+      html += `<h2 class="text-2xl font-bold uppercase text-primary">${escapeHtml(funcao.nome)} <span class="text-base font-semibold text-muted-foreground">(${linhas.length})</span></h2>`;
+      html += `<div class="mt-3 overflow-x-auto rounded-md border border-foreground/70">`;
+      html += `<table class="w-full min-w-[34rem] text-sm">`;
+      html += `<thead class="bg-secondary text-left"><tr><th class="w-10 px-2 py-2"></th>`;
+      html += `<th class="px-2 py-2 font-bold">Nome completo</th>`;
+      html += `<th class="px-2 py-2 font-bold">Contato telefônico</th>`;
+      html += `<th class="px-2 py-2 font-bold">Setor da Regional</th>`;
+      html += `</tr></thead><tbody>`;
+
+      if (!linhas.length) {
+        html += `<tr><td colspan="4" class="px-2 py-4 text-center text-muted-foreground">Nenhum registro encontrado.</td></tr>`;
+      } else {
+        linhas.forEach((it, idx) => {
+          html += `<tr class="border-t border-border">`;
+          html += `<td class="px-2 py-1.5 font-bold tabular-nums">${idx + 1}</td>`;
+          html += `<td class="px-2 py-1.5 font-semibold">${escapeHtml(it.nome)}</td>`;
+          html += `<td class="px-2 py-1.5">${escapeHtml(it.telefone)}</td>`;
+          html += `<td class="px-2 py-1.5">${escapeHtml(it.setor)}</td>`;
+          html += `</tr>`;
+        });
+      }
+
+      html += `</tbody></table></div></section>`;
+    });
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Erro ao carregar secretários:', err);
+    container.innerHTML = `<p class="text-destructive">Erro ao carregar secretários: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+// ===== Inicialização (executa uma única vez, após o login) =====
+let agendaIniciada = false;
+async function iniciarAgenda() {
+  if (agendaIniciada) return;
+  agendaIniciada = true;
+  try {
+    await carregarFeriadosMunicipais();
+    await carregarEnsaiosRegionaisCalendario();
+    await carregarEnsaiosLocaisCalendario();
+    await carregarReunioesCalendario();
+    FERIADOS = montarFeriadosDoAno(ANO);
+    renderizarMeses();
+    selecionarDia(1, 1);
+
+    await carregarEnsaiosRegionaisSecao();
+    await carregarReunioesMinisteriais();
+    await carregarMinisterioSecao();
+    await carregarSecretariosSecao();
+
+    await carregarCidades();
+    preencherFiltroCidades();
+    renderizarBotoesMes();
+    renderizarEnsaiosLocais();
+  } catch (err) {
+    agendaIniciada = false;
+    console.error('Erro ao iniciar a agenda:', err);
+  }
+}
+
+document.getElementById('filtroCidade').addEventListener('change', (e) => { cidadeFiltro = e.target.value; renderizarEnsaiosLocais(); });
+document.getElementById('filtroBusca').addEventListener('input', (e) => { buscaFiltro = e.target.value.trim(); renderizarEnsaiosLocais(); });
+mostrarSecao('calendario');
 
         // ===== Buscar perfil pelo campo usu_email (ID automático no Firestore) =====
         async function buscarPerfilUsuario(user) {
@@ -223,6 +1638,7 @@
             loginOverlay.style.display = 'flex';
             topbar.style.display = 'none';
             contentArea.style.display = 'none';
+            agendaApp.style.display = 'none';
             document.getElementById('email').value = '';
             document.getElementById('password').value = '';
             limparMensagem();
@@ -232,16 +1648,26 @@
         function abrirApp(user, dados) {
             loginOverlay.style.display = 'none';
             topbar.style.display = 'flex';
-            contentArea.style.display = 'block';
             userInfo.textContent = user.email || '';
-            carregarPagina('bemvindo');
+            carregarPagina('agenda');
         }
 
         // ===== Navegação no menu =====
         function carregarPagina(page) {
-            document.querySelectorAll('.menu-link').forEach(a => {
+            document.querySelectorAll('#topbar .menu-link').forEach(a => {
                 a.classList.toggle('active', a.dataset.page === page);
             });
+
+            // Agenda: exibida na própria página (sem iframe)
+            if (page === 'agenda') {
+                contentArea.style.display = 'none';
+                agendaApp.style.display = 'block';
+                iniciarAgenda();
+                window.scrollTo({ top: 0 });
+                return;
+            }
+            agendaApp.style.display = 'none';
+            contentArea.style.display = 'block';
 
             const link = document.querySelector(`.menu-link[data-page="${page}"]`);
             let url = null;
@@ -433,7 +1859,7 @@ auth.onAuthStateChanged(async (user) => {
 });
 
         // ===== Menu: clicar para navegar =====
-        document.querySelectorAll('.menu-link').forEach(link => {
+        document.querySelectorAll('#topbar .menu-link').forEach(link => {
             link.addEventListener('click', (e) => {
                 e.preventDefault();
                 carregarPagina(link.dataset.page);
@@ -449,4 +1875,3 @@ auth.onAuthStateChanged(async (user) => {
 </script>
 </body>
 </html>
-
