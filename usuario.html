@@ -64,17 +64,31 @@
     /* Multiselect de funções */
     .multiselect {
       border: 1px solid #cbd5e0; border-radius: 8px;
-      padding: 8px; max-height: 160px; overflow-y: auto;
+      padding: 8px; max-height: 200px; overflow-y: auto;
       background: #f7fafc;
     }
     .multiselect label {
       display: flex; align-items: center; gap: 8px;
       padding: 5px 8px; border-radius: 6px; cursor: pointer;
       font-size: 13px; font-weight: 400; color: #2d3748;
+      flex-wrap: wrap;
     }
     .multiselect label:hover { background: #edf2f7; }
     .multiselect input[type="checkbox"] {
       width: 16px; height: 16px; accent-color: #4299e1; cursor: pointer;
+      flex-shrink: 0;
+    }
+    .multiselect .funcao-secretario-input {
+      display: none;
+      margin-left: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      width: 240px;
+      background: #fff;
+      flex: 1;
+      min-width: 160px;
     }
     .multiselect-empty { color: #a0aec0; font-size: 13px; padding: 8px; }
     .selected-count { font-size: 11px; color: #718096; margin-top: 3px; }
@@ -140,486 +154,549 @@
   </div>
 
 <script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
-    authDomain: "agendamusical.firebaseapp.com",
-    projectId: "agendamusical",
-    storageBucket: "agendamusical.firebasestorage.app",
-    messagingSenderId: "520688333374",
-    appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
-    measurementId: "G-CZ90WP8FZC"
-  };
+// ===== Firebase =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
+  authDomain: "agendamusical.firebaseapp.com",
+  projectId: "agendamusical",
+  storageBucket: "agendamusical.firebasestorage.app",
+  messagingSenderId: "520688333374",
+  appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
+  measurementId: "G-CZ90WP8FZC"
+};
 
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-  const auth = firebase.auth();
-  const db = firebase.firestore();
-  const usuariosRef    = db.collection("usuario");
-  const igrejasRef     = db.collection("igreja");
-  const setoresRef     = db.collection("setor");
-  const cidadesRef     = db.collection("cidade");
-  const funcoesRef     = db.collection("funcao");
-  const usuarioFuncaoRef = db.collection("usuariofuncao");
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const usuariosRef    = db.collection("usuario");
+const igrejasRef     = db.collection("igreja");
+const setoresRef     = db.collection("setor");
+const cidadesRef     = db.collection("cidade");
+const funcoesRef     = db.collection("funcao");
+const usuarioFuncaoRef = db.collection("usuariofuncao");
 
-  const secondaryApp = firebase.apps.find(a => a.name === "SecondaryApp") || firebase.initializeApp(firebaseConfig, "SecondaryApp");
-  const secondaryAuth = secondaryApp.auth();
+const secondaryApp = firebase.apps.find(a => a.name === "SecondaryApp") || firebase.initializeApp(firebaseConfig, "SecondaryApp");
+const secondaryAuth = secondaryApp.auth();
 
-  const SENHA_PADRAO = "123456";
-  let editandoId = null;
-  let usuarioLogadoDocId = null;
-  let ehPrimeiroAdmin = false;
+const SENHA_PADRAO = "123456";
+let editandoId = null;
+let usuarioLogadoDocId = null;
+let ehPrimeiroAdmin = false;
 
-  let igrejasCache = {};
-  let setoresCache = {};
-  let cidadesCache = {};
-  let funcoesCache = {};   // { id: nome }
+let igrejasCache = {};
+let setoresCache = {};
+let cidadesCache = {};
+let funcoesCache = {};
 
-  const nomeInput = document.getElementById("nomeInput");
-  const emailInput = document.getElementById("emailInput");
-  const whatsappInput = document.getElementById("whatsappInput");
-  const igrejaSelect = document.getElementById("igrejaSelect");
-  const adminCheck = document.getElementById("adminCheck");
-  const salvarBtn = document.getElementById("salvarBtn");
-  const cancelarBtn = document.getElementById("cancelarBtn");
-  const tabelaBody = document.getElementById("tabelaBody");
-  const statusEl = document.getElementById("status");
-  const avisoArea = document.getElementById("avisoArea");
-  const nomeCount = document.getElementById("nomeCount");
-  const emailCount = document.getElementById("emailCount");
-  const funcaoBox = document.getElementById("funcaoMultiselect");
-  const funcaoCount = document.getElementById("funcaoCount");
+const nomeInput = document.getElementById("nomeInput");
+const emailInput = document.getElementById("emailInput");
+const whatsappInput = document.getElementById("whatsappInput");
+const igrejaSelect = document.getElementById("igrejaSelect");
+const adminCheck = document.getElementById("adminCheck");
+const salvarBtn = document.getElementById("salvarBtn");
+const cancelarBtn = document.getElementById("cancelarBtn");
+const tabelaBody = document.getElementById("tabelaBody");
+const statusEl = document.getElementById("status");
+const avisoArea = document.getElementById("avisoArea");
+const nomeCount = document.getElementById("nomeCount");
+const emailCount = document.getElementById("emailCount");
+const funcaoBox = document.getElementById("funcaoMultiselect");
+const funcaoCount = document.getElementById("funcaoCount");
 
-  function mostrarStatus(msg, tipo = "info") {
-    statusEl.textContent = msg;
-    statusEl.className = `status ${tipo}`;
-    if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 5000);
-  }
+function mostrarStatus(msg, tipo = "info") {
+  statusEl.textContent = msg;
+  statusEl.className = `status ${tipo}`;
+  if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 5000);
+}
 
-  function escapeHtml(str) {
-    return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  }
+function escapeHtml(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
 
-  function formatarWhatsapp(valor) {
-    const d = valor.replace(/\D/g, "").slice(0, 11);
-    if (d.length <= 2) return d;
-    if (d.length <= 6) return `(${d.slice(0,2)})${d.slice(2)}`;
-    if (d.length <= 10) return `(${d.slice(0,2)})${d.slice(2,6)}-${d.slice(6)}`;
-    return `(${d.slice(0,2)})${d.slice(2,7)}-${d.slice(7)}`;
-  }
+function formatarWhatsapp(valor) {
+  const d = valor.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0,2)})${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0,2)})${d.slice(2,6)}-${d.slice(6)}`;
+  return `(${d.slice(0,2)})${d.slice(2,7)}-${d.slice(7)}`;
+}
 
-  function validar() {
-    const nome = nomeInput.value.trim();
-    const email = emailInput.value.trim();
-    const whats = whatsappInput.value.trim();
-    const igrejaId = igrejaSelect.value;
-    if (!nome || nome.length > 50) return "Nome obrigatório (máx. 50 caracteres).";
-    if (!email || email.length > 50 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-mail inválido.";
-    if (!whats || whats.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
-    if (!igrejaId) return "Selecione a igreja de vinculação.";
-    return null;
-  }
+function validar() {
+  const nome = nomeInput.value.trim();
+  const email = emailInput.value.trim();
+  const whats = whatsappInput.value.trim();
+  const igrejaId = igrejaSelect.value;
+  if (!nome || nome.length > 50) return "Nome obrigatório (máx. 50 caracteres).";
+  if (!email || email.length > 50 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-mail inválido.";
+  if (!whats || whats.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
+  if (!igrejaId) return "Selecione a igreja de vinculação.";
+  return null;
+}
 
-  async function obterIdUsuarioLogado() {
-    try {
-      const s = sessionStorage.getItem('usuarioLogado');
-      if (s) { const d = JSON.parse(s); if (d.docId) return d.docId; }
-    } catch (e) {}
-    const user = auth.currentUser;
-    if (!user || !user.email) return null;
-    const snap = await usuariosRef.where("usu_email", "==", user.email).limit(1).get();
-    return snap.empty ? null : snap.docs[0].id;
-  }
+async function obterIdUsuarioLogado() {
+  try {
+    const s = sessionStorage.getItem('usuarioLogado');
+    if (s) { const d = JSON.parse(s); if (d.docId) return d.docId; }
+  } catch (e) {}
+  const user = auth.currentUser;
+  if (!user || !user.email) return null;
+  const snap = await usuariosRef.where("usu_email", "==", user.email).limit(1).get();
+  return snap.empty ? null : snap.docs[0].id;
+}
 
-  // ===== Carregar funções no multiselect =====
-  async function carregarFuncoes() {
-    try {
-      const snap = await funcoesRef.get();
-      funcoesCache = {};
-      if (snap.empty) {
-        funcaoBox.innerHTML = '<div class="multiselect-empty">Nenhuma função cadastrada.</div>';
-        funcaoCount.textContent = "0";
-        return;
-      }
-      const funcoes = [];
-      snap.forEach(d => {
-        const f = d.data();
-        const nome = f.fun_nome || "(sem nome)";
-        funcoesCache[d.id] = nome;
-        funcoes.push({ id: d.id, nome, tipo: f.fun_tipofuncao || "" });
-      });
-      funcoes.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-
-      const TIPO_LABEL = { M: "Ministério", S: "Secretário" };
-      let html = "";
-      funcoes.forEach(f => {
-        const tipoLabel = TIPO_LABEL[f.tipo] ? ` (${TIPO_LABEL[f.tipo]})` : "";
-        html += `
-          <label>
-            <input type="checkbox" value="${escapeHtml(f.id)}">
-            ${escapeHtml(f.nome)}${escapeHtml(tipoLabel)}
-          </label>`;
-      });
-      funcaoBox.innerHTML = html;
-
-      funcaoBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.addEventListener("change", atualizarContadorFuncoes);
-      });
-      atualizarContadorFuncoes();
-    } catch (err) {
-      console.error(err);
-      funcaoBox.innerHTML = '<div class="multiselect-empty">Erro ao carregar funções.</div>';
-      mostrarStatus("Erro ao carregar funções: " + err.message, "error");
+// ===== Carregar funções no multiselect =====
+async function carregarFuncoes() {
+  try {
+    const snap = await funcoesRef.get();
+    funcoesCache = {};
+    if (snap.empty) {
+      funcaoBox.innerHTML = '<div class="multiselect-empty">Nenhuma função cadastrada.</div>';
+      funcaoCount.textContent = "0";
+      return;
     }
-  }
+    const funcoes = [];
+    snap.forEach(d => {
+      const f = d.data();
+      const nome = f.fun_nome || "(sem nome)";
+      funcoesCache[d.id] = nome;
+      funcoes.push({ id: d.id, nome, tipo: f.fun_tipofuncao || "" });
+    });
+    funcoes.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
-  function atualizarContadorFuncoes() {
-    const total = funcaoBox.querySelectorAll('input[type="checkbox"]:checked').length;
-    funcaoCount.textContent = total;
-  }
+    const TIPO_LABEL = { M: "Ministério", S: "Secretário" };
+    let html = "";
+    funcoes.forEach(f => {
+      const tipoLabel = TIPO_LABEL[f.tipo] ? ` (${TIPO_LABEL[f.tipo]})` : "";
+      const nomeNorm = String(f.nome || "").trim().toUpperCase();
+      const ehSecretarioRegional =
+        String(f.tipo).toUpperCase() === "S" &&
+        nomeNorm.includes("SECRETÁRIOS REGIONAIS");
 
-  function obterFuncoesSelecionadas() {
-    return Array.from(
-      funcaoBox.querySelectorAll('input[type="checkbox"]:checked')
-    ).map(cb => cb.value);
-  }
+      html += `
+        <label>
+          <input type="checkbox" value="${escapeHtml(f.id)}" data-tipo="${escapeHtml(String(f.tipo || '').trim().toUpperCase())}">
+          <span>${escapeHtml(f.nome)}${escapeHtml(tipoLabel)}</span>
+          ${ehSecretarioRegional ? `
+            <input type="text" class="funcao-secretario-input" maxlength="50"
+                   placeholder="Descreva a função (máx. 50)">
+          ` : ""}
+        </label>`;
+    });
+    funcaoBox.innerHTML = html;
 
-  function marcarFuncoes(ids) {
     funcaoBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-      cb.checked = ids.includes(cb.value);
+      cb.addEventListener("change", () => {
+        const label = cb.closest("label");
+        const input = label ? label.querySelector(".funcao-secretario-input") : null;
+        if (input) {
+          input.style.display = cb.checked ? "inline-block" : "none";
+          if (!cb.checked) input.value = "";
+          if (cb.checked) input.focus();
+        }
+        atualizarContadorFuncoes();
+      });
     });
     atualizarContadorFuncoes();
+  } catch (err) {
+    console.error(err);
+    funcaoBox.innerHTML = '<div class="multiselect-empty">Erro ao carregar funções.</div>';
+    mostrarStatus("Erro ao carregar funções: " + err.message, "error");
   }
+}
 
-  // ===== Carregar igrejas =====
-  async function carregarIgrejas() {
-    try {
-      const cidSnap = await cidadesRef.get();
-      cidadesCache = {};
-      cidSnap.forEach(d => { cidadesCache[d.id] = d.data().cid_nome || ""; });
+function atualizarContadorFuncoes() {
+  const total = funcaoBox.querySelectorAll('input[type="checkbox"]:checked').length;
+  funcaoCount.textContent = total;
+}
 
-      const setSnap = await setoresRef.get();
-      setoresCache = {};
-      setSnap.forEach(d => {
-        const s = d.data();
-        setoresCache[d.id] = { nome: s.set_nome || "", cidadeId: s.set_cid_id || "" };
-      });
+function obterFuncoesSelecionadas() {
+  return Array.from(
+    funcaoBox.querySelectorAll('input[type="checkbox"]:checked')
+  ).map(cb => cb.value);
+}
 
-      const igrSnap = await igrejasRef.orderBy("igr_nome").get();
-      igrejasCache = {};
-      let options = '<option value="">Selecione a igreja...</option>';
-      igrSnap.forEach(d => {
-        const i = d.data();
-        igrejasCache[d.id] = { nome: i.igr_nome || "", setorId: i.igr_set_id || "" };
-        const setor = setoresCache[i.igr_set_id];
-        const cidadeNome = setor ? (cidadesCache[setor.cidadeId] || "") : "";
-        const setorNome = setor ? setor.nome : "";
-        const label = cidadeNome
-          ? `${i.igr_nome || ""} — ${setorNome} (${cidadeNome})`
-          : `${i.igr_nome || ""}${setorNome ? " — " + setorNome : ""}`;
-        options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
-      });
-      igrejaSelect.innerHTML = options;
+function marcarFuncoes(ids) {
+  funcaoBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.checked = ids.includes(cb.value);
+    const label = cb.closest("label");
+    const input = label ? label.querySelector(".funcao-secretario-input") : null;
+    if (input) {
+      input.style.display = cb.checked ? "inline-block" : "none";
+      if (!cb.checked) input.value = "";
+    }
+  });
+  atualizarContadorFuncoes();
+}
 
-      if (editandoId) {
-        const docSnap = await usuariosRef.doc(editandoId).get();
-        if (docSnap.exists && docSnap.data().usu_igr_id) {
-          igrejaSelect.value = docSnap.data().usu_igr_id;
-        }
-      }
-    } catch (err) {
-      console.error(err);
-      igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
-      mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
+function obterFuncaoSecretarioTexto() {
+  const cbs = funcaoBox.querySelectorAll('input[type="checkbox"]:checked');
+  for (const cb of cbs) {
+    const label = cb.closest("label");
+    const input = label ? label.querySelector(".funcao-secretario-input") : null;
+    if (input) {
+      return input.value.trim().slice(0, 50);
     }
   }
+  return "";
+}
 
-  // ===== Carregar usuários + funções vinculadas =====
-  async function carregarUsuarios() {
-    tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Carregando...</td></tr>';
-    try {
-      const snap = await usuariosRef.orderBy("usu_nome").get();
-      if (snap.empty) {
-        tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
-        return;
+// ===== Carregar igrejas =====
+async function carregarIgrejas() {
+  try {
+    const cidSnap = await cidadesRef.get();
+    cidadesCache = {};
+    cidSnap.forEach(d => { cidadesCache[d.id] = d.data().cid_nome || ""; });
+
+    const setSnap = await setoresRef.get();
+    setoresCache = {};
+    setSnap.forEach(d => {
+      const s = d.data();
+      setoresCache[d.id] = { nome: s.set_nome || "", cidadeId: s.set_cid_id || "" };
+    });
+
+    const igrSnap = await igrejasRef.orderBy("igr_nome").get();
+    igrejasCache = {};
+    let options = '<option value="">Selecione a igreja...</option>';
+    igrSnap.forEach(d => {
+      const i = d.data();
+      igrejasCache[d.id] = { nome: i.igr_nome || "", setorId: i.igr_set_id || "" };
+      const setor = setoresCache[i.igr_set_id];
+      const cidadeNome = setor ? (cidadesCache[setor.cidadeId] || "") : "";
+      const setorNome = setor ? setor.nome : "";
+      const label = cidadeNome
+        ? `${i.igr_nome || ""} — ${setorNome} (${cidadeNome})`
+        : `${i.igr_nome || ""}${setorNome ? " — " + setorNome : ""}`;
+      options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
+    });
+    igrejaSelect.innerHTML = options;
+
+    if (editandoId) {
+      const docSnap = await usuariosRef.doc(editandoId).get();
+      if (docSnap.exists && docSnap.data().usu_igr_id) {
+        igrejaSelect.value = docSnap.data().usu_igr_id;
       }
-
-      // Busca todos os vínculos usuario-função
-      const vinculosSnap = await usuarioFuncaoRef.get();
-      const funcoesPorUsuario = {}; // { usuarioId: [funcaoId, ...] }
-      vinculosSnap.forEach(d => {
-        const v = d.data();
-        if (!funcoesPorUsuario[v.usufun_usuario_id]) {
-          funcoesPorUsuario[v.usufun_usuario_id] = [];
-        }
-        funcoesPorUsuario[v.usufun_usuario_id].push(v.usufun_funcao_id);
-      });
-
-      let html = "";
-      snap.forEach(d => {
-        const u = d.data();
-        const igr = igrejasCache[u.usu_igr_id];
-        const igrLabel = igr ? igr.nome : (u.usu_igr_id ? "(igreja não encontrada)" : "—");
-        const funcIds = funcoesPorUsuario[d.id] || [];
-        const funcNomes = funcIds.map(id => funcoesCache[id] || "(função não encontrada)");
-        const funcTexto = funcNomes.length ? funcNomes.join(" _ ") : "—";
-
-        html += `<tr>
-          <td>${escapeHtml(u.usu_nome ?? "")}</td>
-          <td>${escapeHtml(u.usu_email ?? "")}</td>
-          <td>${escapeHtml(u.usu_whatsapp ?? "")}</td>
-          <td>${escapeHtml(igrLabel)}</td>
-          <td>${escapeHtml(funcTexto)}</td>
-          <td class="admin-cell"><input type="checkbox" class="admin-toggle" data-id="${escapeHtml(d.id)}" ${u.usu_admin ? "checked" : ""}></td>
-          <td><div class="actions">
-            <button type="button" class="btn-edit" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}" data-email="${escapeHtml(u.usu_email??"")}" data-whats="${escapeHtml(u.usu_whatsapp??"")}" data-admin="${u.usu_admin?1:0}" data-igreja="${escapeHtml(u.usu_igr_id??"")}">Editar</button>
-            <button type="button" class="btn-danger" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}">Excluir</button>
-          </div></td>
-        </tr>`;
-      });
-      tabelaBody.innerHTML = html;
-      tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
-      tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
-      tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
-    } catch (err) {
-      tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Erro ao carregar.</td></tr>';
-      mostrarStatus("Erro: " + err.message, "error");
     }
+  } catch (err) {
+    console.error(err);
+    igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
+    mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
   }
+}
 
-  // ===== Salvar (incluir/alterar) + gravar vínculos usuariofuncao =====
-  async function salvar(e) {
-    if (e) e.preventDefault();
-    const erro = validar();
-    if (erro) { mostrarStatus(erro, "error"); return; }
+// ===== Carregar usuários + funções vinculadas =====
+async function carregarUsuarios() {
+  tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Carregando...</td></tr>';
+  try {
+    const snap = await usuariosRef.orderBy("usu_nome").get();
+    if (snap.empty) {
+      tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
+      return;
+    }
 
-    salvarBtn.disabled = true;
-    salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
+    const vinculosSnap = await usuarioFuncaoRef.get();
+    const funcoesPorUsuario = {};
+    vinculosSnap.forEach(d => {
+      const v = d.data();
+      if (!funcoesPorUsuario[v.usufun_usuario_id]) {
+        funcoesPorUsuario[v.usufun_usuario_id] = [];
+      }
+      funcoesPorUsuario[v.usufun_usuario_id].push(v.usufun_funcao_id);
+    });
 
-    const nome = nomeInput.value.trim();
-    const email = emailInput.value.trim();
-    const whatsapp = whatsappInput.value.trim();
-    const igrejaId = igrejaSelect.value;
-    const funcoesSelecionadas = obterFuncoesSelecionadas();
+    let html = "";
+    snap.forEach(d => {
+      const u = d.data();
+      const igr = igrejasCache[u.usu_igr_id];
+      const igrLabel = igr ? igr.nome : (u.usu_igr_id ? "(igreja não encontrada)" : "—");
+      const funcIds = funcoesPorUsuario[d.id] || [];
+      const funcNomes = funcIds.map(id => funcoesCache[id] || "(função não encontrada)");
+      const funcTexto = funcNomes.length ? funcNomes.join(" _ ") : "—";
 
-    try {
-      if (editandoId) {
-        if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
-        await usuariosRef.doc(editandoId).update({
-          usu_nome: nome,
-          usu_whatsapp: whatsapp,
-          usu_igr_id: igrejaId,
-          usu_admin: adminCheck.checked,
-          usu_primeiro_acesso: true,
-          usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
-          usu_id_responsavel: usuarioLogadoDocId || null
+      html += `<tr>
+        <td>${escapeHtml(u.usu_nome ?? "")}</td>
+        <td>${escapeHtml(u.usu_email ?? "")}</td>
+        <td>${escapeHtml(u.usu_whatsapp ?? "")}</td>
+        <td>${escapeHtml(igrLabel)}</td>
+        <td>${escapeHtml(funcTexto)}</td>
+        <td class="admin-cell"><input type="checkbox" class="admin-toggle" data-id="${escapeHtml(d.id)}" ${u.usu_admin ? "checked" : ""}></td>
+        <td><div class="actions">
+          <button type="button" class="btn-edit"
+            data-id="${escapeHtml(d.id)}"
+            data-nome="${escapeHtml(u.usu_nome??"")}"
+            data-email="${escapeHtml(u.usu_email??"")}"
+            data-whats="${escapeHtml(u.usu_whatsapp??"")}"
+            data-admin="${u.usu_admin?1:0}"
+            data-igreja="${escapeHtml(u.usu_igr_id??"")}"
+            data-funcao="${escapeHtml(u.usu_funcao??"")}">Editar</button>
+          <button type="button" class="btn-danger" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}">Excluir</button>
+        </div></td>
+      </tr>`;
+    });
+    tabelaBody.innerHTML = html;
+    tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
+    tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
+    tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
+  } catch (err) {
+    tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Erro ao carregar.</td></tr>';
+    mostrarStatus("Erro: " + err.message, "error");
+  }
+}
+
+// ===== Salvar (incluir/alterar) + gravar vínculos usuariofuncao =====
+async function salvar(e) {
+  if (e) e.preventDefault();
+  const erro = validar();
+  if (erro) { mostrarStatus(erro, "error"); return; }
+
+  salvarBtn.disabled = true;
+  salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
+
+  const nome = nomeInput.value.trim();
+  const email = emailInput.value.trim();
+  const whatsapp = whatsappInput.value.trim();
+  const igrejaId = igrejaSelect.value;
+  const funcoesSelecionadas = obterFuncoesSelecionadas();
+  const funcaoSecretarioTexto = obterFuncaoSecretarioTexto();
+
+  try {
+    if (editandoId) {
+      if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
+      await usuariosRef.doc(editandoId).update({
+        usu_nome: nome,
+        usu_whatsapp: whatsapp,
+        usu_igr_id: igrejaId,
+        usu_admin: adminCheck.checked,
+        usu_primeiro_acesso: true,
+        usu_funcao: funcaoSecretarioTexto,
+        usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+        usu_id_responsavel: usuarioLogadoDocId || null
+      });
+
+      const vinculosAntigos = await usuarioFuncaoRef
+        .where("usufun_usuario_id", "==", editandoId)
+        .get();
+
+      const batch = db.batch();
+      vinculosAntigos.forEach(d => batch.delete(d.ref));
+      funcoesSelecionadas.forEach(funId => {
+        const ref = usuarioFuncaoRef.doc();
+        batch.set(ref, {
+          usufun_usuario_id: editandoId,
+          usufun_funcao_id: funId,
+          usufun_responsavel_id: usuarioLogadoDocId || null,
+          usufun_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp()
         });
+      });
+      await batch.commit();
 
+      mostrarStatus("Usuário alterado.", "success");
+      sairModoEdicao();
+      await carregarUsuarios();
+    } else {
+      const cred = await secondaryAuth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
+      const novoUid = cred.user.uid;
+      await secondaryAuth.signOut();
 
+      if (ehPrimeiroAdmin) {
+        await auth.signInWithEmailAndPassword(email, SENHA_PADRAO);
+      } else if (!usuarioLogadoDocId) {
+        usuarioLogadoDocId = await obterIdUsuarioLogado();
+      }
 
+      await usuariosRef.doc(novoUid).set({
+        usu_nome: nome,
+        usu_email: email,
+        usu_whatsapp: whatsapp,
+        usu_igr_id: igrejaId,
+        usu_admin: adminCheck.checked,
+        usu_primeiro_acesso: true,
+        usu_uid: novoUid,
+        usu_funcao: funcaoSecretarioTexto,
+        usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+        usu_id_responsavel: ehPrimeiroAdmin ? null : (usuarioLogadoDocId || null)
+      });
 
-
-        // Substitui os vínculos de função do usuário
-        const vinculosAntigos = await usuarioFuncaoRef
-          .where("usufun_usuario_id", "==", editandoId)
-          .get();
-
+      if (funcoesSelecionadas.length) {
         const batch = db.batch();
-        vinculosAntigos.forEach(d => batch.delete(d.ref));
         funcoesSelecionadas.forEach(funId => {
           const ref = usuarioFuncaoRef.doc();
           batch.set(ref, {
-            usufun_usuario_id: editandoId,
+            usufun_usuario_id: novoUid,
             usufun_funcao_id: funId,
-            usufun_responsavel_id: usuarioLogadoDocId || null,
+            usufun_responsavel_id: ehPrimeiroAdmin ? null : (usuarioLogadoDocId || null),
             usufun_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp()
           });
         });
         await batch.commit();
-
-        mostrarStatus("Usuário alterado.", "success");
-        sairModoEdicao();
-        await carregarUsuarios();
-      } else {
-        const cred = await secondaryAuth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
-        const novoUid = cred.user.uid;
-        await secondaryAuth.signOut();
-
-        if (ehPrimeiroAdmin) {
-          await auth.signInWithEmailAndPassword(email, SENHA_PADRAO);
-        } else if (!usuarioLogadoDocId) {
-          usuarioLogadoDocId = await obterIdUsuarioLogado();
-        }
-
-        await usuariosRef.doc(novoUid).set({
-          usu_nome: nome,
-          usu_email: email,
-          usu_whatsapp: whatsapp,
-          usu_igr_id: igrejaId,
-          usu_admin: adminCheck.checked,
-          usu_primeiro_acesso: true,
-          usu_uid: novoUid,
-          usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
-          usu_id_responsavel: ehPrimeiroAdmin ? null : (usuarioLogadoDocId || null)
-        });
-
-        // Grava um vínculo por função selecionada
-        if (funcoesSelecionadas.length) {
-          const batch = db.batch();
-          funcoesSelecionadas.forEach(funId => {
-            const ref = usuarioFuncaoRef.doc();
-            batch.set(ref, {
-              usufun_usuario_id: novoUid,
-              usufun_funcao_id: funId,
-              usufun_responsavel_id: ehPrimeiroAdmin ? null : (usuarioLogadoDocId || null),
-              usufun_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp()
-            });
-          });
-          await batch.commit();
-        }
-
-        if (ehPrimeiroAdmin) {
-          ehPrimeiroAdmin = false;
-          adminCheck.disabled = false;
-          if (avisoArea) avisoArea.innerHTML = "";
-          usuarioLogadoDocId = novoUid;
-          sessionStorage.setItem('usuarioLogado', JSON.stringify({ docId: novoUid, email: email, admin: true }));
-        }
-
-        mostrarStatus("Usuário incluído! Senha padrão: 123456", "success");
-        sairModoEdicao();
-        nomeInput.focus();
-        await carregarUsuarios();
       }
-    } catch (err) {
-      const msgs = {
-        "auth/email-already-in-use": "Este e-mail já está cadastrado.",
-        "auth/invalid-email": "E-mail inválido.",
-        "auth/weak-password": "Senha padrão rejeitada pelo Firebase.",
-        "permission-denied": "Sem permissão para gravar no Firestore."
-      };
-      mostrarStatus("Erro: " + (msgs[err.code] || err.message), "error");
-    } finally {
-      salvarBtn.disabled = false;
-      salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
-    }
-  }
 
-  // ===== Edição: carrega funções vinculadas =====
-  async function iniciarEdicao(d) {
-    editandoId = d.id;
-    nomeInput.value = d.nome;
-    emailInput.value = d.email;
-    emailInput.disabled = true;
-    whatsappInput.value = d.whats;
-    igrejaSelect.value = d.igreja || "";
-    adminCheck.checked = d.admin === "1";
-    nomeCount.textContent = d.nome.length;
-    emailCount.textContent = d.email.length;
-    salvarBtn.textContent = "Salvar";
-    cancelarBtn.style.display = "inline-block";
-    mostrarStatus(`Editando: ${d.nome}`, "info");
+      if (ehPrimeiroAdmin) {
+        ehPrimeiroAdmin = false;
+        adminCheck.disabled = false;
+        if (avisoArea) avisoArea.innerHTML = "";
+        usuarioLogadoDocId = novoUid;
+        sessionStorage.setItem('usuarioLogado', JSON.stringify({ docId: novoUid, email: email, admin: true }));
+      }
 
-    // Carrega funções vinculadas deste usuário
-    try {
-      const vinculosSnap = await usuarioFuncaoRef
-        .where("usufun_usuario_id", "==", d.id)
-        .get();
-      const funIds = [];
-      vinculosSnap.forEach(v => funIds.push(v.data().usufun_funcao_id));
-      marcarFuncoes(funIds);
-    } catch (err) {
-      console.error(err);
-      marcarFuncoes([]);
-    }
-  }
-
-  function sairModoEdicao() {
-    editandoId = null;
-    nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
-    igrejaSelect.value = "";
-    emailInput.disabled = false;
-    adminCheck.checked = false;
-    nomeCount.textContent = "0"; emailCount.textContent = "0";
-    marcarFuncoes([]);
-    salvarBtn.textContent = "Incluir";
-    cancelarBtn.style.display = "none";
-  }
-
-  async function toggleAdmin(id, valor) {
-    try {
-      if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
-      await usuariosRef.doc(id).update({
-        usu_admin: valor,
-        usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
-        usu_id_responsavel: usuarioLogadoDocId || null
-      });
-      mostrarStatus(valor ? "Promovido a admin." : "Admin removido.", "success");
-    } catch (err) {
-      mostrarStatus("Erro: " + err.message, "error");
-      const cb = tabelaBody.querySelector(`.admin-toggle[data-id="${CSS.escape(id)}"]`);
-      if (cb) cb.checked = !valor;
-    }
-  }
-
-  // ===== Excluir usuário + vínculos de função =====
-  async function excluirUsuario(id, nome) {
-    if (!confirm(`Excluir o usuário "${nome}"?\n\nOs vínculos de função também serão excluídos.`)) return;
-    try {
-      const vinculosSnap = await usuarioFuncaoRef
-        .where("usufun_usuario_id", "==", id)
-        .get();
-
-      const batch = db.batch();
-      vinculosSnap.forEach(d => batch.delete(d.ref));
-      batch.delete(usuariosRef.doc(id));
-      await batch.commit();
-
-      mostrarStatus("Usuário excluído.", "success");
-      if (editandoId === id) sairModoEdicao();
+      mostrarStatus("Usuário incluído! Senha padrão: 123456", "success");
+      sairModoEdicao();
+      nomeInput.focus();
       await carregarUsuarios();
-    } catch (err) {
-      mostrarStatus("Erro ao excluir: " + err.message, "error");
     }
+  } catch (err) {
+    const msgs = {
+      "auth/email-already-in-use": "Este e-mail já está cadastrado.",
+      "auth/invalid-email": "E-mail inválido.",
+      "auth/weak-password": "Senha padrão rejeitada pelo Firebase.",
+      "permission-denied": "Sem permissão para gravar no Firestore."
+    };
+    mostrarStatus("Erro: " + (msgs[err.code] || err.message), "error");
+  } finally {
+    salvarBtn.disabled = false;
+    salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
   }
+}
 
-  salvarBtn.addEventListener("click", salvar);
-  cancelarBtn.addEventListener("click", () => { sairModoEdicao(); mostrarStatus("Cancelado.", "info"); });
-  nomeInput.addEventListener("input", () => nomeCount.textContent = nomeInput.value.length);
-  emailInput.addEventListener("input", () => emailCount.textContent = emailInput.value.length);
-  whatsappInput.addEventListener("input", () => {
-    whatsappInput.value = formatarWhatsapp(whatsappInput.value);
-  });
+// ===== Edição: carrega funções vinculadas =====
+async function iniciarEdicao(d) {
+  editandoId = d.id;
+  nomeInput.value = d.nome;
+  emailInput.value = d.email;
+  emailInput.disabled = true;
+  whatsappInput.value = d.whats;
+  igrejaSelect.value = d.igreja || "";
+  adminCheck.checked = d.admin === "1";
+  nomeCount.textContent = d.nome.length;
+  emailCount.textContent = d.email.length;
+  salvarBtn.textContent = "Salvar";
+  cancelarBtn.style.display = "inline-block";
+  mostrarStatus(`Editando: ${d.nome}`, "info");
 
-  // ===== Inicialização =====
-  async function inicializar() {
-    try {
-      const adminsSnap = await usuariosRef.limit(1).get();
-      if (adminsSnap.empty) {
-        ehPrimeiroAdmin = true;
-        if (avisoArea) {
-          avisoArea.innerHTML = `<div class="aviso-box">
-            ⚠️ <strong>Primeiro acesso ao sistema!</strong><br>
-            Nenhum usuário cadastrado. Você está criando o administrador principal.
-          </div>`;
-        }
-        adminCheck.checked = true;
-        adminCheck.disabled = true;
-        await carregarIgrejas();
-        await carregarFuncoes();
-        return;
+  try {
+    if (!funcaoBox.querySelector('input[type="checkbox"]')) {
+      await carregarFuncoes();
+    }
+
+    const vinculosSnap = await usuarioFuncaoRef
+      .where("usufun_usuario_id", "==", d.id)
+      .get();
+    const funIds = [];
+    vinculosSnap.forEach(v => funIds.push(v.data().usufun_funcao_id));
+    marcarFuncoes(funIds);
+
+    const texto = d.funcao || "";
+    const cbs = funcaoBox.querySelectorAll('input[type="checkbox"]');
+    for (const cb of cbs) {
+      const label = cb.closest("label");
+      const input = label ? label.querySelector(".funcao-secretario-input") : null;
+      if (input) {
+        input.value = texto;
+        if (texto) cb.checked = true;
+        input.style.display = cb.checked ? "inline-block" : "none";
+        break;
       }
+    }
 
-      usuarioLogadoDocId = await obterIdUsuarioLogado();
+    atualizarContadorFuncoes();
+  } catch (err) {
+    console.error(err);
+    marcarFuncoes([]);
+  }
+}
+
+function sairModoEdicao() {
+  editandoId = null;
+  nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
+  igrejaSelect.value = "";
+  emailInput.disabled = false;
+  adminCheck.checked = false;
+  nomeCount.textContent = "0"; emailCount.textContent = "0";
+  marcarFuncoes([]);
+  funcaoBox.querySelectorAll(".funcao-secretario-input").forEach(inp => {
+    inp.value = "";
+    inp.style.display = "none";
+  });
+  salvarBtn.textContent = "Incluir";
+  cancelarBtn.style.display = "none";
+}
+
+async function toggleAdmin(id, valor) {
+  try {
+    if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
+    await usuariosRef.doc(id).update({
+      usu_admin: valor,
+      usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+      usu_id_responsavel: usuarioLogadoDocId || null
+    });
+    mostrarStatus(valor ? "Promovido a admin." : "Admin removido.", "success");
+  } catch (err) {
+    mostrarStatus("Erro: " + err.message, "error");
+    const cb = tabelaBody.querySelector(`.admin-toggle[data-id="${CSS.escape(id)}"]`);
+    if (cb) cb.checked = !valor;
+  }
+}
+
+// ===== Excluir usuário + vínculos de função =====
+async function excluirUsuario(id, nome) {
+  if (!confirm(`Excluir o usuário "${nome}"?\n\nOs vínculos de função também serão excluídos.`)) return;
+  try {
+    const vinculosSnap = await usuarioFuncaoRef
+      .where("usufun_usuario_id", "==", id)
+      .get();
+
+    const batch = db.batch();
+    vinculosSnap.forEach(d => batch.delete(d.ref));
+    batch.delete(usuariosRef.doc(id));
+    await batch.commit();
+
+    mostrarStatus("Usuário excluído.", "success");
+    if (editandoId === id) sairModoEdicao();
+    await carregarUsuarios();
+  } catch (err) {
+    mostrarStatus("Erro ao excluir: " + err.message, "error");
+  }
+}
+
+salvarBtn.addEventListener("click", salvar);
+cancelarBtn.addEventListener("click", () => { sairModoEdicao(); mostrarStatus("Cancelado.", "info"); });
+nomeInput.addEventListener("input", () => nomeCount.textContent = nomeInput.value.length);
+emailInput.addEventListener("input", () => emailCount.textContent = emailInput.value.length);
+whatsappInput.addEventListener("input", () => {
+  whatsappInput.value = formatarWhatsapp(whatsappInput.value);
+});
+
+// ===== Inicialização =====
+async function inicializar() {
+  try {
+    const adminsSnap = await usuariosRef.limit(1).get();
+    if (adminsSnap.empty) {
+      ehPrimeiroAdmin = true;
+      if (avisoArea) {
+        avisoArea.innerHTML = `<div class="aviso-box">
+          ⚠️ <strong>Primeiro acesso ao sistema!</strong><br>
+          Nenhum usuário cadastrado. Você está criando o administrador principal.
+        </div>`;
+      }
+      adminCheck.checked = true;
+      adminCheck.disabled = true;
       await carregarIgrejas();
       await carregarFuncoes();
-      await carregarUsuarios();
-
-    } catch (err) {
-      console.error(err);
-      mostrarStatus("Erro ao verificar usuários: " + err.message, "error");
+      return;
     }
-  }
 
-  inicializar();
+    usuarioLogadoDocId = await obterIdUsuarioLogado();
+    await carregarIgrejas();
+    await carregarFuncoes();
+    await carregarUsuarios();
+
+  } catch (err) {
+    console.error(err);
+    mostrarStatus("Erro ao verificar usuários: " + err.message, "error");
+  }
+}
+
+inicializar();
+
 </script>
 </body>
 </html>
