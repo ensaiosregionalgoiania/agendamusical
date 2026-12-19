@@ -159,7 +159,6 @@
     const db = firebase.firestore();
     const ensaiosRef  = db.collection("ensaiolocal");
     const igrejasRef  = db.collection("igreja");
-    const setoresRef  = db.collection("setor");
     const cidadesRef  = db.collection("cidade");
     const horasRef    = db.collection("hora");
 
@@ -174,10 +173,9 @@
     };
 
     let editandoId = null;
-    let igrejasCache = {};
-    let setoresCache = {};
-    let cidadesCache = {};
-    let horasCache = {}; // { id: hor_hora }
+    let igrejasCache = {};   // { docId: { nome, cidadeNome } }
+    let cidadesCache = {};   // { docId: cid_nome }  (indexado pelo docId da cidade)
+    let horasCache = {};     // { docId: hor_hora }
 
     const igrejaSelect        = document.getElementById("igrejaSelect");
     const semanaSelect        = document.getElementById("semanaSelect");
@@ -268,18 +266,19 @@
       }
     }
 
-    // ===== Carregar igrejas (com setor e cidade) =====
+    // ===== Carregar igrejas (com cidade via igr_cid_id -> docId da cidade) =====
     async function carregarIgrejas() {
       try {
+        // Cidades indexadas pelo docId (mesmo formato usado no cadastro de igrejas)
         const cidSnap = await cidadesRef.get();
         cidadesCache = {};
-        cidSnap.forEach(d => { cidadesCache[d.id] = d.data().cid_nome || ""; });
-
-        const setSnap = await setoresRef.get();
-        setoresCache = {};
-        setSnap.forEach(d => {
-          const s = d.data();
-          setoresCache[d.id] = { nome: s.set_nome || "", cidadeId: s.set_cid_id || "" };
+        cidSnap.forEach(d => {
+          const c = d.data();
+          cidadesCache[d.id] = c.cid_nome || "";
+          // Fallback: também indexa por cidade_id, caso alguma igreja use esse campo
+          if (c.cidade_id !== undefined && c.cidade_id !== null) {
+            cidadesCache[String(c.cidade_id)] = c.cid_nome || "";
+          }
         });
 
         const igrSnap = await igrejasRef.orderBy("igr_nome").get();
@@ -287,13 +286,21 @@
         let options = '<option value="">Selecione a igreja...</option>';
         igrSnap.forEach(d => {
           const i = d.data();
-          igrejasCache[d.id] = { nome: i.igr_nome || "", setorId: i.igr_set_id || "" };
-          const setor = setoresCache[i.igr_set_id];
-          const cidadeNome = setor ? (cidadesCache[setor.cidadeId] || "") : "";
-          const setorNome = setor ? setor.nome : "";
+
+          // Prioridade: igr_cid_id (docId da cidade, usado no cadastro de igrejas)
+          // Fallback: igr_uni_id (cidade_id), caso exista em registros antigos
+          let cidadeNome = "";
+          if (i.igr_cid_id !== undefined && i.igr_cid_id !== null && i.igr_cid_id !== "") {
+            cidadeNome = cidadesCache[String(i.igr_cid_id)] || "";
+          }
+          if (!cidadeNome && i.igr_uni_id !== undefined && i.igr_uni_id !== null) {
+            cidadeNome = cidadesCache[String(i.igr_uni_id)] || "";
+          }
+
+          igrejasCache[d.id] = { nome: i.igr_nome || "", cidadeNome: cidadeNome };
           const label = cidadeNome
-            ? `${i.igr_nome || ""} — ${setorNome} (${cidadeNome})`
-            : `${i.igr_nome || ""}${setorNome ? " — " + setorNome : ""}`;
+            ? `${i.igr_nome || ""} — ${cidadeNome}`
+            : `${i.igr_nome || ""}`;
           options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
         });
         igrejaSelect.innerHTML = options;
@@ -327,7 +334,14 @@
         snap.forEach(docSnap => {
           const data = docSnap.data();
           const igr = igrejasCache[data.ensloc_igreja_id];
-          const igrLabel = igr ? igr.nome : "(igreja não encontrada)";
+          let igrLabel;
+          if (igr) {
+            igrLabel = igr.cidadeNome
+              ? `${igr.nome} — ${igr.cidadeNome}`
+              : igr.nome;
+          } else {
+            igrLabel = "(igreja não encontrada)";
+          }
           const semanaLabel = SEMANA_LABEL[String(data.ensloc_semana)] || "?";
           const diaLabel = DIA_LABEL[String(data.ensloc_dia_semana)] || "?";
           const horaLabel = horasCache[data.ensloc_hora] || "(hora não encontrada)";

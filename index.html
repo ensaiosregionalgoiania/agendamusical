@@ -1645,12 +1645,26 @@ mostrarSecao('calendario');
             restaurarBotao();
         }
 
-        function abrirApp(user, dados) {
-            loginOverlay.style.display = 'none';
+    function abrirApp(user, dados) {
+        loginOverlay.style.display = 'none';
+        contentArea.style.display = 'block';
+        userInfo.textContent = user.email || '';
+
+        const ehAdmin = dados && dados.usu_admin === true;
+
+        if (ehAdmin) {
+            // Admin: mostra o menu completo
             topbar.style.display = 'flex';
-            userInfo.textContent = user.email || '';
+            document.querySelectorAll('.topbar .menu-link').forEach(a => {
+                a.style.display = '';
+            });
+            carregarPagina('bemvindo');
+        } else {
+            // Não-admin: oculta o menu e carrega a página Agenda
+            topbar.style.display = 'none';
             carregarPagina('agenda');
         }
+    }
 
         // ===== Navegação no menu =====
         function carregarPagina(page) {
