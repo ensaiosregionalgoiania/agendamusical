@@ -73,6 +73,12 @@
         <input type="text" id="nomeInput" placeholder="Nome da igreja (máx. 50 caracteres)" maxlength="50">
       </div>
       <div class="form-field">
+        <label for="cidadeSelect">Cidade *</label>
+        <select id="cidadeSelect">
+          <option value="">Carregando cidades...</option>
+        </select>
+      </div>
+      <div class="form-field">
         <label for="setorSelect">Setor *</label>
         <select id="setorSelect">
           <option value="">Carregando setores...</option>
@@ -89,12 +95,13 @@
       <thead>
         <tr>
           <th>Igreja</th>
+          <th>Cidade</th>
           <th>Setor</th>
           <th style="text-align:right;">Ações</th>
         </tr>
       </thead>
       <tbody id="tabelaBody">
-        <tr><td colspan="3" class="empty-state">Carregando...</td></tr>
+        <tr><td colspan="4" class="empty-state">Carregando...</td></tr>
       </tbody>
     </table>
   </div>
@@ -121,6 +128,7 @@
     let setoresCache = {}; // { id: { nome, cidadeId } }
     let cidadesCache = {}; // { id: nome }
 
+    const cidadeSelect = document.getElementById("cidadeSelect");
     const setorSelect  = document.getElementById("setorSelect");
     const nomeInput    = document.getElementById("nomeInput");
     const salvarBtn    = document.getElementById("salvarBtn");
@@ -142,8 +150,9 @@
         .replace(/'/g, "&#039;");
     }
 
-    function validar(nome, setorId) {
+    function validar(nome, cidadeId, setorId) {
       const n = nome.trim();
+      if (!cidadeId) return "Selecione a cidade.";
       if (!setorId) return "Selecione o setor.";
       if (!n) return "O nome da igreja não pode estar vazio.";
       if (n.length > 50) return "O nome deve ter no máximo 50 caracteres.";
@@ -179,16 +188,29 @@
       return snap.empty ? null : snap.docs[0].id;
     }
 
-    // ===== Carregar cidades (para exibir nome da cidade junto ao setor) =====
+    // ===== Carregar cidades no select e no cache =====
     async function carregarCidades() {
       try {
-        const snap = await cidadesRef.get();
+        const snap = await cidadesRef.orderBy("cid_nome").get();
         cidadesCache = {};
+        let options = '<option value="">Selecione a cidade...</option>';
         snap.forEach(d => {
-          cidadesCache[d.id] = d.data().cid_nome || "";
+          const c = d.data();
+          cidadesCache[d.id] = c.cid_nome || "";
+          options += `<option value="${escapeHtml(d.id)}">${escapeHtml(c.cid_nome || "")}</option>`;
         });
+        cidadeSelect.innerHTML = options;
+
+        if (editandoId) {
+          const docSnap = await igrejasRef.doc(editandoId).get();
+          if (docSnap.exists && docSnap.data().igr_cid_id) {
+            cidadeSelect.value = docSnap.data().igr_cid_id;
+          }
+        }
       } catch (err) {
         console.error("Erro ao carregar cidades:", err);
+        cidadeSelect.innerHTML = '<option value="">Erro ao carregar cidades</option>';
+        mostrarStatus("Erro ao carregar cidades: " + err.message, "error");
       }
     }
 
@@ -223,12 +245,12 @@
 
     // ===== Listar igrejas =====
     async function carregarIgrejas() {
-      tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Carregando...</td></tr>';
+      tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Carregando...</td></tr>';
       try {
         const snap = await igrejasRef.orderBy("igr_nome").get();
 
         if (snap.empty) {
-          tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Nenhuma igreja cadastrada.</td></tr>';
+          tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Nenhuma igreja cadastrada.</td></tr>';
           return;
         }
 
@@ -239,13 +261,15 @@
           const setorLabel = setor
             ? `${setor.nome} (${setor.cidadeNome})`
             : "(setor não encontrado)";
+          const cidadeNome = cidadesCache[data.igr_cid_id] || "(cidade não encontrada)";
           html += `
             <tr>
               <td>${escapeHtml(data.igr_nome ?? "")}</td>
+              <td>${escapeHtml(cidadeNome)}</td>
               <td>${escapeHtml(setorLabel)}</td>
               <td>
                 <div class="actions">
-                  <button class="btn-edit" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.igr_nome ?? "")}" data-setor="${escapeHtml(data.igr_set_id ?? "")}">Editar</button>
+                  <button class="btn-edit" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.igr_nome ?? "")}" data-setor="${escapeHtml(data.igr_set_id ?? "")}" data-cidade="${escapeHtml(data.igr_cid_id ?? "")}">Editar</button>
                   <button class="btn-danger" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.igr_nome ?? "")}">Excluir</button>
                 </div>
               </td>
@@ -254,14 +278,14 @@
         tabelaBody.innerHTML = html;
 
         tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
-          btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id, btn.dataset.nome, btn.dataset.setor));
+          btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id, btn.dataset.nome, btn.dataset.setor, btn.dataset.cidade));
         });
         tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
           btn.addEventListener("click", () => excluirIgreja(btn.dataset.id, btn.dataset.nome));
         });
       } catch (err) {
         console.error(err);
-        tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Erro ao carregar dados.</td></tr>';
+        tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Erro ao carregar dados.</td></tr>';
         mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
       }
     }
@@ -269,8 +293,9 @@
     // ===== Incluir ou alterar =====
     async function salvar() {
       const nome = nomeInput.value.trim();
+      const cidadeId = cidadeSelect.value;
       const setorId = setorSelect.value;
-      const erro = validar(nome, setorId);
+      const erro = validar(nome, cidadeId, setorId);
       if (erro) { mostrarStatus(erro, "error"); return; }
 
       salvarBtn.disabled = true;
@@ -282,6 +307,7 @@
         if (editandoId) {
           await igrejasRef.doc(editandoId).update({
             igr_nome: nome,
+            igr_cid_id: cidadeId,
             igr_set_id: setorId,
             igr_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
             igr_usu_id: docIdResponsavel
@@ -291,6 +317,7 @@
         } else {
           const docRef = await igrejasRef.add({
             igr_nome: nome,
+            igr_cid_id: cidadeId,
             igr_set_id: setorId,
             igr_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
             igr_usu_id: docIdResponsavel
@@ -298,6 +325,7 @@
           mostrarStatus(`Igreja incluída com sucesso. ID: ${docRef.id}`, "success");
         }
         nomeInput.value = "";
+        cidadeSelect.value = "";
         setorSelect.value = "";
         charCount.textContent = "0";
         await carregarIgrejas();
@@ -311,9 +339,10 @@
     }
 
     // ===== Entrar em modo de edição =====
-    function iniciarEdicao(id, nomeAtual, setorId) {
+    function iniciarEdicao(id, nomeAtual, setorId, cidadeId) {
       editandoId = id;
       nomeInput.value = nomeAtual;
+      cidadeSelect.value = cidadeId || "";
       setorSelect.value = setorId || "";
       charCount.textContent = nomeAtual.length;
       salvarBtn.textContent = "Salvar";
@@ -325,6 +354,7 @@
     function sairModoEdicao() {
       editandoId = null;
       nomeInput.value = "";
+      cidadeSelect.value = "";
       setorSelect.value = "";
       charCount.textContent = "0";
       salvarBtn.textContent = "Incluir";
@@ -367,7 +397,7 @@
         await carregarSetores();
         await carregarIgrejas();
       } else {
-        tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
+        tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
       }
     });
   </script>
