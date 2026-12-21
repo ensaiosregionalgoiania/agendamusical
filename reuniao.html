@@ -246,35 +246,62 @@
       return "(sem nome)";
     }
 
-    // ===== Carregar igrejas =====
-    async function carregarIgrejas() {
-      try {
-        const snap = await igrejaRef.get();
-        igrejasCache = {};
-        if (snap.empty) {
-          igrejaSelect.innerHTML = '<option value="">Nenhuma igreja cadastrada</option>';
-          return;
-        }
-        const igrejas = [];
-        snap.forEach(d => {
-          const data = d.data();
-          const nome = obterNomeDocumento(data, ["igreja_nome", "ig_nome", "igreja_descricao", "igreja_nome_fantasia", "nome"]);
-          igrejasCache[d.id] = nome;
-          igrejas.push({ id: d.id, nome });
-        });
-        igrejas.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+// ===== Carregar igrejas (com cidade e setor) =====
+async function carregarIgrejas() {
+  try {
+    // Busca igrejas, cidades e setores em paralelo
+    const [snapIgrejas, snapCidades, snapSetores] = await Promise.all([
+      igrejaRef.get(),
+      db.collection("cidade").get(),
+      db.collection("setor").get()
+    ]);
 
-        let options = '<option value="">Selecione a igreja...</option>';
-        igrejas.forEach(i => {
-          options += `<option value="${escapeHtml(i.id)}">${escapeHtml(i.nome)}</option>`;
-        });
-        igrejaSelect.innerHTML = options;
-      } catch (err) {
-        console.error(err);
-        igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
-        mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
-      }
+    // Caches de nomes
+    const cidadesCache = {};
+    snapCidades.forEach(d => {
+      cidadesCache[d.id] = d.data().cid_nome || "";
+    });
+
+    const setoresCache = {};
+    snapSetores.forEach(d => {
+      setoresCache[d.id] = d.data().set_nome || "";
+    });
+
+    igrejasCache = {};
+
+    if (snapIgrejas.empty) {
+      igrejaSelect.innerHTML = '<option value="">Nenhuma igreja cadastrada</option>';
+      return;
     }
+
+    const igrejas = [];
+    snapIgrejas.forEach(d => {
+      const data = d.data();
+      const nome     = data.igr_nome || "(sem nome)";
+      const cidadeId = data.igr_cid_id || "";
+      const setorId  = data.igr_set_id || "";
+      const cidadeNome = cidadesCache[cidadeId] || "(cidade?)";
+      const setorNome  = setoresCache[setorId]  || "(setor?)";
+
+      // Label: Nome da Igreja — Cidade — Setor
+      const label = `${nome} — ${cidadeNome} — ${setorNome}`;
+      igrejasCache[d.id] = label;
+      igrejas.push({ id: d.id, label });
+    });
+
+    igrejas.sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+
+    let options = '<option value="">Selecione a igreja...</option>';
+    igrejas.forEach(i => {
+      options += `<option value="${escapeHtml(i.id)}">${escapeHtml(i.label)}</option>`;
+    });
+    igrejaSelect.innerHTML = options;
+  } catch (err) {
+    console.error(err);
+    igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
+    mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
+  }
+}
 
     // ===== Carregar tipos de reunião =====
     async function carregarTiposReuniao() {
