@@ -70,23 +70,16 @@
     /* Ponto facultativo nacional — vermelho (mais suave) */
     .dia-ponto-facultativo { color: var(--destructive); font-weight: 600; }
 
-    /* Ensaio regional — círculo azul, fonte branca */
-    .dia-ensaio-regional {
-    background-color: #2563eb;
-    color: #ffffff;
-    font-weight: 600;
-    border-color: #2563eb;
-    }
-    .dia-ensaio-regional:hover { background-color: #1d4ed8; }
-
-    /* Ensaio local — círculo verde, fonte branca (sugestão) */
+    /* Ensaio local — cinza quase branco, fonte preta forte */
     .dia-ensaio-local {
-    background-color: #16a34a;
-    color: #ffffff;
-    font-weight: 600;
-    border-color: #16a34a;
+    background-color: #e8e8e8;
+    color: #111111;
+    font-weight: 700;
+    border-color: #e8e8e8;
     }
-    .dia-ensaio-local:hover { background-color: #15803d; }
+    .dia-ensaio-local:hover {
+    background-color: #d9d9d9;
+    }
 
     /* Ensaio regional — círculo azul, fonte branca */
     .dia-ensaio-regional {
@@ -96,6 +89,17 @@
     border-color: #2563eb;
     }
     .dia-ensaio-regional:hover { background-color: #1d4ed8; }
+
+    /* Feriado com ensaio local — fundo do ensaio local, fonte vermelha forte */
+    .dia-feriado-local {
+    background-color: #e8e8e8;
+    color: #dc2626;
+    font-weight: 700;
+    border-color: #e8e8e8;
+    }
+    .dia-feriado-local:hover {
+    background-color: #d9d9d9;
+    }
 
     /* Reunião — círculo roxo, fonte branca */
     .dia-reuniao {
@@ -311,6 +315,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
           Emitir PDF
         </button>
+        <button id="logoutAgenda" type="button" class="h-9 rounded-md border border-border px-3 text-sm font-medium cursor-pointer print:hidden" style="display:none; grid-column:2;" onclick="document.getElementById('logoutBtn').click()">Sair</button>
       </div>
       <nav aria-label="Seções da agenda" class="border-t border-border bg-secondary/60">
         <div class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 py-1.5">
@@ -345,7 +350,24 @@
               <li class="flex items-center gap-2"><span class="size-3 rounded-full bg-primary"></span> Ensaio regional</li>
               <li class="flex items-center gap-2"><span class="size-3 rounded-full border-2 border-primary"></span> Reunião</li>
             </ul>
-            <div id="mesesContainer" class="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
+            <div class="mt-5">
+                <div id="navegacaoMes" class="flex items-center justify-between gap-2 rounded-md border border-border bg-secondary/60 px-3 py-2">
+                    <button type="button" id="btnMesAnterior" aria-label="Mês anterior" class="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-lg font-bold hover:bg-secondary">‹</button>
+
+                    <div class="relative">
+                    <button type="button" id="btnSeletorMes" aria-haspopup="listbox" aria-expanded="false"
+                        class="flex items-center gap-2 rounded-md px-3 py-1.5 text-base font-bold text-primary hover:bg-background">
+                        <span id="mesAnoAtual">janeiro de 2027</span>
+                        <span aria-hidden="true">▾</span>
+                    </button>
+                    <ul id="listaMeses" role="listbox" class="absolute left-1/2 z-50 mt-1 hidden max-h-80 w-56 -translate-x-1/2 overflow-y-auto rounded-md border border-border bg-card p-1 shadow-lg"></ul>
+                    </div>
+
+                    <button type="button" id="btnMesProximo" aria-label="Próximo mês" class="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-lg font-bold hover:bg-secondary">›</button>
+                </div>
+
+                <div id="mesesContainer" class="mt-4"></div>
+                </div>
           </section>
           <aside aria-live="polite" class="h-fit rounded-md border border-border bg-card lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
             <div class="border-b border-border bg-secondary px-4 py-3">
@@ -986,63 +1008,160 @@ function montarFeriadosDoAno(ano) {
 
 let FERIADOS = {};
 
-// ===== Renderizar meses (calendário) =====
-function renderizarMeses() {
+// ===== Estado do calendário (mês visível) =====
+let mesVisivel = 1; // 1..12
+
+// ===== Renderiza UM mês =====
+function renderizarMesUnico(mes) {
   const container = document.getElementById('mesesContainer');
+  const primeiroDia = new Date(ANO, mes - 1, 1).getDay();
+  const diasNoMesQtd = new Date(ANO, mes, 0).getDate();
+
   let html = '';
-  for (let mes = 1; mes <= 12; mes++) {
-    const primeiroDia = new Date(ANO, mes - 1, 1).getDay();
-    const diasNoMesQtd = new Date(ANO, mes, 0).getDate();
-    html += `<div class="h-fit overflow-hidden rounded-md border border-foreground/70">`;
-    html += `<h3 class="bg-primary py-1.5 text-center text-base font-bold text-primary-foreground">${MESES[mes-1]} ${ANO}</h3>`;
-    html += `<div class="grid grid-cols-7 bg-secondary text-center text-xs font-medium">`;
-    DIAS_SEMANA.forEach(d => html += `<span class="py-1 text-[0.7rem] font-semibold">${d}</span>`);
-    html += `</div><div class="grid grid-cols-7 p-1">`;
-    for (let i = 0; i < primeiroDia; i++) html += `<span></span>`;
-    for (let dia = 1; dia <= diasNoMesQtd; dia++) {
-      const feriado = FERIADOS[mes] && FERIADOS[mes][dia];
-      const chave = `${mes}-${dia}`;
-      const ensaiosRegionais = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
-      const ensaiosLocais = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
-      const reunioes = REUNIOES_CALENDARIO[chave] || [];
-      let classes = 'dia-btn';
-      if (feriado) {
-        if (feriado.tipo === 'nacional') classes += ' dia-feriado';
-        else if (feriado.tipo === 'ponto-facultativo') classes += ' dia-ponto-facultativo';
-        else if (feriado.tipo === 'estadual' || feriado.tipo === 'municipal') classes += ' dia-feriado';
-      }
-      if (ensaiosLocais.length) classes += ' dia-ensaio-local';
-      if (ensaiosRegionais.length) classes += ' dia-ensaio-regional';
-      if (reunioes.length) classes += ' dia-reuniao';
-      html += `<button type="button" aria-label="${dia} de ${MESES[mes-1]}" aria-pressed="false" class="${classes}" data-dia="${dia}" data-mes="${mes}">${dia}</button>`;
+  html += `<div class="mx-auto max-w-xl overflow-hidden rounded-md border border-foreground/70">`;
+  html += `<h3 class="bg-primary py-2 text-center text-lg font-bold text-primary-foreground">${MESES[mes-1]} ${ANO}</h3>`;
+  html += `<div class="grid grid-cols-7 bg-secondary text-center text-xs font-medium">`;
+  DIAS_SEMANA.forEach(d => html += `<span class="py-1 text-[0.7rem] font-semibold">${d}</span>`);
+  html += `</div><div class="grid grid-cols-7 p-2">`;
+
+  for (let i = 0; i < primeiroDia; i++) html += `<span></span>`;
+
+  for (let dia = 1; dia <= diasNoMesQtd; dia++) {
+    const feriado = FERIADOS[mes] && FERIADOS[mes][dia];
+    const chave = `${mes}-${dia}`;
+    const ensaiosRegionais = ENSAIOS_REGIONAIS_CALENDARIO[chave] || [];
+    const ensaiosLocais = ENSAIOS_LOCAIS_CALENDARIO[chave] || [];
+    const reunioes = REUNIOES_CALENDARIO[chave] || [];
+
+    const temLocal = ensaiosLocais.length > 0;
+    const temRegional = ensaiosRegionais.length > 0;
+    const temReuniao = reunioes.length > 0;
+
+    let classes = 'dia-btn';
+
+    if (feriado) {
+      if (feriado.tipo === 'nacional') classes += ' dia-feriado';
+      else if (feriado.tipo === 'ponto-facultativo') classes += ' dia-ponto-facultativo';
+      else if (feriado.tipo === 'estadual' || feriado.tipo === 'municipal') classes += ' dia-feriado';
     }
-    const totalCelulas = primeiroDia + diasNoMesQtd;
-    const restantes = (7 - (totalCelulas % 7)) % 7;
-    for (let i = 0; i < restantes; i++) html += `<span></span>`;
-    html += `</div>`;
-    const feriadosMes = FERIADOS[mes] || {};
-    const chaves = Object.keys(feriadosMes).map(Number).sort((a,b) => a - b);
-    if (chaves.length) {
-      html += `<ul class="border-t border-border px-2 py-1.5 text-xs">`;
-      chaves.forEach(d => {
-        const f = feriadosMes[d];
-        const dd = String(d).padStart(2, '0');
-        const mm = String(mes).padStart(2, '0');
-        let sufixo = '';
-        if (f.tipo === 'nacional') sufixo = 'Nacional';
-        else if (f.tipo === 'ponto-facultativo') sufixo = 'Ponto facultativo - Nacional';
-        else if (f.tipo === 'estadual') sufixo = 'Estadual';
-        else if (f.tipo === 'municipal') sufixo = 'Municipal';
-        html += `<li><button type="button" class="flex w-full gap-2 py-0.5 text-left hover:text-primary" data-dia="${d}" data-mes="${mes}"><span class="shrink-0 font-bold text-destructive">${dd}/${mm}</span><span class="min-w-0">${f.nome} - ${sufixo}</span></button></li>`;
-      });
-      html += `</ul>`;
-    }
-    html += `</div>`;
+
+    if (temLocal) classes += ' dia-ensaio-local';
+    if (temLocal && feriado) classes += ' dia-feriado-local';
+    if (temRegional) classes += ' dia-ensaio-regional';
+    if (temReuniao) classes += ' dia-reuniao';
+
+    html += `<button type="button" aria-label="${dia} de ${MESES[mes-1]}" aria-pressed="false" class="${classes}" data-dia="${dia}" data-mes="${mes}">${dia}</button>`;
   }
+
+  const totalCelulas = primeiroDia + diasNoMesQtd;
+  const restantes = (7 - (totalCelulas % 7)) % 7;
+  for (let i = 0; i < restantes; i++) html += `<span></span>`;
+  html += `</div>`;
+
+  const feriadosMes = FERIADOS[mes] || {};
+  const chaves = Object.keys(feriadosMes).map(Number).sort((a, b) => a - b);
+  if (chaves.length) {
+    html += `<ul class="border-t border-border px-2 py-1.5 text-xs">`;
+    chaves.forEach(d => {
+      const f = feriadosMes[d];
+      const dd = String(d).padStart(2, '0');
+      const mm = String(mes).padStart(2, '0');
+      let sufixo = '';
+      if (f.tipo === 'nacional') sufixo = 'Nacional';
+      else if (f.tipo === 'ponto-facultativo') sufixo = 'Ponto Facultativo - Nacional';
+      else if (f.tipo === 'estadual') sufixo = 'Estadual';
+      else if (f.tipo === 'municipal') sufixo = 'Municipal';
+      html += `<li><button type="button" class="flex w-full gap-2 py-0.5 text-left hover:text-primary" data-dia="${d}" data-mes="${mes}"><span class="shrink-0 font-bold text-destructive">${dd}/${mm}</span><span class="min-w-0">${f.nome} - ${sufixo}</span></button></li>`;
+    });
+    html += `</ul>`;
+  }
+
+  html += `</div>`;
   container.innerHTML = html;
+
   container.querySelectorAll('button[data-dia]').forEach(btn => {
     btn.addEventListener('click', () => selecionarDia(Number(btn.dataset.mes), Number(btn.dataset.dia)));
   });
+}
+
+// ===== Atualiza o rótulo do mês e o seletor =====
+function atualizarCabecalhoMes() {
+  document.getElementById('mesAnoAtual').textContent = `${MESES[mesVisivel-1]} de ${ANO}`;
+}
+
+// ===== Renderiza o seletor (11 meses anteriores + atual + 11 próximos) =====
+function renderizarSeletorMeses() {
+  const lista = document.getElementById('listaMeses');
+  let html = '';
+  for (let offset = -11; offset <= 11; offset++) {
+    let m = mesVisivel + offset;
+    let ano = ANO;
+    while (m < 1) { m += 12; ano -= 1; }
+    while (m > 12) { m -= 12; ano += 1; }
+    const atual = offset === 0;
+    html += `<li role="option" aria-selected="${atual}">`;
+    html += `<button type="button" data-mes="${m}" data-ano="${ano}" class="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm ${atual ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}">`;
+    html += `<span>${MESES[m-1]} ${ano}</span>`;
+    if (atual) html += `<span aria-hidden="true">✓</span>`;
+    html += `</button></li>`;
+  }
+  lista.innerHTML = html;
+
+  lista.querySelectorAll('button[data-mes]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mesVisivel = Number(btn.dataset.mes);
+      fecharSeletor();
+      renderizarMesUnico(mesVisivel);
+      atualizarCabecalhoMes();
+    });
+  });
+}
+
+function abrirSeletor() {
+  const lista = document.getElementById('listaMeses');
+  const btn = document.getElementById('btnSeletorMes');
+  renderizarSeletorMeses();
+  lista.classList.remove('hidden');
+  btn.setAttribute('aria-expanded', 'true');
+}
+function fecharSeletor() {
+  document.getElementById('listaMeses').classList.add('hidden');
+  document.getElementById('btnSeletorMes').setAttribute('aria-expanded', 'false');
+}
+
+// ===== Navegação =====
+function irParaMesAnterior() {
+  if (mesVisivel > 1) mesVisivel--;
+  renderizarMesUnico(mesVisivel);
+  atualizarCabecalhoMes();
+}
+function irParaMesProximo() {
+  if (mesVisivel < 12) mesVisivel++;
+  renderizarMesUnico(mesVisivel);
+  atualizarCabecalhoMes();
+}
+
+// ===== Inicializa a navegação (chamar uma vez) =====
+function inicializarNavegacaoCalendario() {
+  document.getElementById('btnMesAnterior').addEventListener('click', irParaMesAnterior);
+  document.getElementById('btnMesProximo').addEventListener('click', irParaMesProximo);
+  document.getElementById('btnSeletorMes').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const lista = document.getElementById('listaMeses');
+    if (lista.classList.contains('hidden')) abrirSeletor(); else fecharSeletor();
+  });
+  document.addEventListener('click', (e) => {
+    const lista = document.getElementById('listaMeses');
+    if (!lista.classList.contains('hidden') && !lista.contains(e.target) && e.target.id !== 'btnSeletorMes') {
+      fecharSeletor();
+    }
+  });
+}
+
+// ===== Compatibilidade: função antiga agora renderiza o mês visível =====
+function renderizarMeses() {
+  renderizarMesUnico(mesVisivel);
+  atualizarCabecalhoMes();
 }
 
 // ===== Selecionar dia =====
@@ -1225,6 +1344,8 @@ async function carregarReunioesMinisteriais() {
       const r = d.data();
       const tipoId = r.reu_tipreu_id || "";
       if (!tipoId) return;
+      const dataReu = parseDataGenerica(r.reu_data);
+      if (!dataReu || dataReu.ano !== ANO) return;
       const pubIds = vinculosPorReuniao[d.id] || [];
       const pubNomes = pubIds.map(id => publicosCache[id] || "(público não encontrado)");
       if (!porTipo[tipoId]) porTipo[tipoId] = [];
@@ -1233,8 +1354,9 @@ async function carregarReunioesMinisteriais() {
 
     Object.values(porTipo).forEach(lista => {
       lista.sort((a, b) => {
-        const da = String(a.data) + " " + String(a.hora);
-        const db = String(b.data) + " " + String(b.hora);
+        const chaveData = x => { const p = parseDataGenerica(x.data); return `${p.ano}-${String(p.mes).padStart(2,'0')}-${String(p.dia).padStart(2,'0')} ${x.hora}`; };
+        const da = chaveData(a);
+        const db = chaveData(b);
         return da.localeCompare(db);
       });
     });
@@ -1652,6 +1774,10 @@ mostrarSecao('calendario');
 
         const ehAdmin = dados && dados.usu_admin === true;
 
+        // Sem menu (não-admin): mostra o Sair no cabeçalho e cola o cabeçalho no topo
+        document.getElementById('logoutAgenda').style.display = ehAdmin ? 'none' : '';
+        agendaApp.querySelector('header').style.top = ehAdmin ? '52px' : '0';
+
         if (ehAdmin) {
             // Admin: mostra o menu completo
             topbar.style.display = 'flex';
@@ -1885,7 +2011,8 @@ auth.onAuthStateChanged(async (user) => {
             await auth.signOut();
             abrirLogin();
         });
-
+        
+        document.addEventListener('DOMContentLoaded', inicializarNavegacaoCalendario);
 </script>
 </body>
 </html>

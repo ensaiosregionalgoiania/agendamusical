@@ -61,6 +61,10 @@
     .status.error { display: block; background: #fed7d7; color: #742a2a; }
     .status.info { display: block; background: #bee3f8; color: #2a4365; }
     .hint { font-size: 11px; color: #a0aec0; margin-top: 2px; }
+    .badge {
+      display: inline-block; background: #e2e8f0; color: #4a5568;
+      padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -127,9 +131,9 @@
     const cidadesRef  = db.collection("cidade");
 
     let editandoId = null;
-    let igrejasCache = {}; // { id: { nome, setorId } }
+    let igrejasCache = {}; // { id: { nome, setorId, cidadeNome } }
     let setoresCache = {}; // { id: { nome, cidadeId } }
-    let cidadesCache = {}; // { id: nome }
+    let cidadesCache = {}; // { docId ou cidade_id: cid_nome }
 
     const igrejaSelect = document.getElementById("igrejaSelect");
     const dataInput    = document.getElementById("dataInput");
@@ -227,10 +231,20 @@
     // ===== Carregar igrejas (com setor e cidade) no select =====
     async function carregarIgrejas() {
       try {
-        // Cidades
+        // Cidades: indexa pelo docId e também por cid_id/cidade_id (fallback)
         const cidSnap = await cidadesRef.get();
         cidadesCache = {};
-        cidSnap.forEach(d => { cidadesCache[d.id] = d.data().cid_nome || ""; });
+        cidSnap.forEach(d => {
+          const c = d.data();
+          const nome = c.cid_nome || "";
+          cidadesCache[d.id] = nome;
+          if (c.cid_id !== undefined && c.cid_id !== null) {
+            cidadesCache[String(c.cid_id)] = nome;
+          }
+          if (c.cidade_id !== undefined && c.cidade_id !== null) {
+            cidadesCache[String(c.cidade_id)] = nome;
+          }
+        });
 
         // Setores
         const setSnap = await setoresRef.get();
@@ -246,13 +260,31 @@
         let options = '<option value="">Selecione a igreja...</option>';
         igrSnap.forEach(d => {
           const i = d.data();
-          igrejasCache[d.id] = { nome: i.igr_nome || "", setorId: i.igr_set_id || "" };
-          const setor = setoresCache[i.igr_set_id];
-          const cidadeNome = setor ? (cidadesCache[setor.cidadeId] || "") : "";
-          const setorNome = setor ? setor.nome : "";
-          const label = cidadeNome
-            ? `${i.igr_nome || ""} — ${setorNome} (${cidadeNome})`
-            : `${i.igr_nome || ""}${setorNome ? " — " + setorNome : ""}`;
+          const nomeIgreja = i.igr_nome || "";
+
+          // Cidade da igreja (mesma lógica do ensaiolocal):
+          // prioridade igr_cid_id (docId da cidade), fallback igr_uni_id
+          let cidadeNome = "";
+          if (i.igr_cid_id !== undefined && i.igr_cid_id !== null && i.igr_cid_id !== "") {
+            cidadeNome = cidadesCache[String(i.igr_cid_id)] || "";
+          }
+          if (!cidadeNome && i.igr_uni_id !== undefined && i.igr_uni_id !== null) {
+            cidadeNome = cidadesCache[String(i.igr_uni_id)] || "";
+          }
+          // Fallback adicional: cidade do setor
+          if (!cidadeNome && i.igr_set_id) {
+            const setor = setoresCache[i.igr_set_id];
+            if (setor) cidadeNome = cidadesCache[String(setor.cidadeId)] || "";
+          }
+
+          igrejasCache[d.id] = { nome: nomeIgreja, setorId: i.igr_set_id || "", cidadeNome: cidadeNome };
+
+          const setorNome = setoresCache[i.igr_set_id] ? setoresCache[i.igr_set_id].nome : "";
+          let label = nomeIgreja;
+          if (cidadeNome && setorNome) label = `${nomeIgreja} — ${setorNome} (${cidadeNome})`;
+          else if (cidadeNome) label = `${nomeIgreja} — ${cidadeNome}`;
+          else if (setorNome) label = `${nomeIgreja} — ${setorNome}`;
+
           options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
         });
         igrejaSelect.innerHTML = options;
@@ -286,7 +318,14 @@
         snap.forEach(docSnap => {
           const data = docSnap.data();
           const igr = igrejasCache[data.ensreg_igreja_id];
-          const igrLabel = igr ? igr.nome : "(igreja não encontrada)";
+          let igrLabel;
+          if (igr) {
+            igrLabel = igr.cidadeNome
+              ? `${igr.nome} — ${igr.cidadeNome}`
+              : igr.nome;
+          } else {
+            igrLabel = "(igreja não encontrada)";
+          }
           html += `
             <tr>
               <td>${escapeHtml(igrLabel)}</td>
