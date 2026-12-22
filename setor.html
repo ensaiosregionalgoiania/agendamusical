@@ -59,7 +59,18 @@
     .status.error { display: block; background: #fed7d7; color: #742a2a; }
     .status.info { display: block; background: #bee3f8; color: #2a4365; }
     .char-counter { font-size: 12px; color: #a0aec0; text-align: right; margin-top: 2px; margin-bottom: 8px; }
-  </style>
+
+th .sortable { cursor: default; }
+th .sort-arrows { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+th .arrow {
+  padding: 0 4px; font-size: 10px; line-height: 1;
+  background: transparent; color: #a0aec0; border: none; cursor: pointer;
+  font-family: inherit; text-transform: none; letter-spacing: 0;
+}
+th .arrow:hover { color: #4299e1; }
+th .arrow.active { color: #2d3748; font-weight: 700; }
+
+</style>
 </head>
 <body>
   <div class="container">
@@ -86,13 +97,25 @@
     <div class="char-counter"><span id="charCount">0</span>/50</div>
 
     <table>
-      <thead>
-        <tr>
-          <th>Setor</th>
-          <th>Cidade</th>
-          <th style="text-align:right;">Ações</th>
-        </tr>
-      </thead>
+<thead>
+  <tr>
+    <th>
+      <span class="sortable">Setor</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="setor" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="setor" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Cidade</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="cidade" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="cidade" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th style="text-align:right;">Ações</th>
+  </tr>
+</thead>
       <tbody id="tabelaBody">
         <tr><td colspan="3" class="empty-state">Carregando...</td></tr>
       </tbody>
@@ -118,7 +141,8 @@
 
     let editandoId = null;
     let cidadesCache = {}; // { id: nome }
-
+let ordenacao = { coluna: "setor", direcao: "asc" };
+let setoresCarregados = [];
     const cidadeSelect = document.getElementById("cidadeSelect");
     const nomeInput    = document.getElementById("nomeInput");
     const salvarBtn    = document.getElementById("salvarBtn");
@@ -204,47 +228,79 @@
       }
     }
 
-    // ===== Listar setores =====
-    async function carregarSetores() {
-      tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Carregando...</td></tr>';
-      try {
-        const snap = await setoresRef.orderBy("set_nome").get();
+async function carregarSetores() {
+  tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Carregando...</td></tr>';
+  try {
+    const snap = await setoresRef.get(); // ordenação no cliente
+    setoresCarregados = [];
+    snap.forEach(docSnap => {
+      const data = docSnap.data();
+      const nomeCidade = cidadesCache[data.set_cid_id] || "(cidade não encontrada)";
+      setoresCarregados.push({
+        id: docSnap.id,
+        nome: data.set_nome ?? "",
+        cidadeId: data.set_cid_id ?? "",
+        cidadeNome: nomeCidade
+      });
+    });
+    renderizarSetores();
+  } catch (err) {
+    console.error(err);
+    tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Erro ao carregar dados.</td></tr>';
+    mostrarStatus("Erro ao carregar setores: " + err.message, "error");
+  }
+}
 
-        if (snap.empty) {
-          tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Nenhum setor cadastrado.</td></tr>';
-          return;
-        }
+function renderizarSetores() {
+  if (!setoresCarregados.length) {
+    tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Nenhum setor cadastrado.</td></tr>';
+    atualizarSetas();
+    return;
+  }
 
-        let html = "";
-        snap.forEach(docSnap => {
-          const data = docSnap.data();
-          const nomeCidade = cidadesCache[data.set_cid_id] || "(cidade não encontrada)";
-          html += `
-            <tr>
-              <td>${escapeHtml(data.set_nome ?? "")}</td>
-              <td>${escapeHtml(nomeCidade)}</td>
-              <td>
-                <div class="actions">
-                  <button class="btn-edit" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.set_nome ?? "")}" data-cidade="${escapeHtml(data.set_cid_id ?? "")}">Editar</button>
-                  <button class="btn-danger" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.set_nome ?? "")}">Excluir</button>
-                </div>
-              </td>
-            </tr>`;
-        });
-        tabelaBody.innerHTML = html;
+  const { coluna, direcao } = ordenacao;
+  const fator = direcao === "asc" ? 1 : -1;
 
-        tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
-          btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id, btn.dataset.nome, btn.dataset.cidade));
-        });
-        tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
-          btn.addEventListener("click", () => excluirSetor(btn.dataset.id, btn.dataset.nome));
-        });
-      } catch (err) {
-        console.error(err);
-        tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Erro ao carregar dados.</td></tr>';
-        mostrarStatus("Erro ao carregar setores: " + err.message, "error");
-      }
+  const lista = [...setoresCarregados].sort((a, b) => {
+    if (coluna === "cidade") {
+      return (a.cidadeNome || "").localeCompare(b.cidadeNome || "", "pt-BR") * fator;
     }
+    // padrão: setor
+    return (a.nome || "").localeCompare(b.nome || "", "pt-BR") * fator;
+  });
+
+  let html = "";
+  lista.forEach(s => {
+    html += `
+      <tr>
+        <td>${escapeHtml(s.nome)}</td>
+        <td>${escapeHtml(s.cidadeNome)}</td>
+        <td>
+          <div class="actions">
+            <button class="btn-edit" data-id="${escapeHtml(s.id)}" data-nome="${escapeHtml(s.nome)}" data-cidade="${escapeHtml(s.cidadeId)}">Editar</button>
+            <button class="btn-danger" data-id="${escapeHtml(s.id)}" data-nome="${escapeHtml(s.nome)}">Excluir</button>
+          </div>
+        </td>
+      </tr>`;
+  });
+  tabelaBody.innerHTML = html;
+
+  tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
+    btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id, btn.dataset.nome, btn.dataset.cidade));
+  });
+  tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
+    btn.addEventListener("click", () => excluirSetor(btn.dataset.id, btn.dataset.nome));
+  });
+
+  atualizarSetas();
+}
+
+function atualizarSetas() {
+  document.querySelectorAll("th .arrow").forEach(btn => {
+    const ativo = btn.dataset.col === ordenacao.coluna && btn.dataset.dir === ordenacao.direcao;
+    btn.classList.toggle("active", ativo);
+  });
+}
 
     // ===== Incluir ou alterar =====
     async function salvar() {
@@ -349,6 +405,14 @@
         tabelaBody.innerHTML = '<tr><td colspan="3" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
       }
     });
-  </script>
+
+document.querySelectorAll("th .arrow").forEach(btn => {
+  btn.addEventListener("click", () => {
+    ordenacao = { coluna: btn.dataset.col, direcao: btn.dataset.dir };
+    renderizarSetores();
+  });
+});
+
+</script>
 </body>
 </html>

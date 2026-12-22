@@ -52,6 +52,15 @@
     .status.error { display: block; background: #fed7d7; color: #742a2a; }
     .status.info { display: block; background: #bee3f8; color: #2a4365; }
     .char-counter { font-size: 12px; color: #a0aec0; text-align: right; margin-top: 2px; margin-bottom: 8px; }
+th .sortable { cursor: default; }
+th .sort-arrows { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+th .arrow {
+  padding: 0 4px; font-size: 10px; line-height: 1;
+  background: transparent; color: #a0aec0; border: none; cursor: pointer;
+  font-family: inherit; text-transform: none; letter-spacing: 0;
+}
+th .arrow:hover { color: #4299e1; }
+th .arrow.active { color: #2d3748; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -68,12 +77,18 @@
     <div class="char-counter"><span id="charCount">0</span>/50</div>
 
     <table>
-      <thead>
-        <tr>
-          <th>Nome</th>
-          <th style="text-align:right;">Ações</th>
-        </tr>
-      </thead>
+<thead>
+  <tr>
+    <th>
+      <span class="sortable">Nome</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="nome" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="nome" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th style="text-align:right;">Ações</th>
+  </tr>
+</thead>
       <tbody id="tabelaBody">
         <tr><td colspan="2" class="empty-state">Carregando...</td></tr>
       </tbody>
@@ -97,7 +112,8 @@
     const cidadesRef = db.collection("cidade");
 
     let editandoId = null;
-
+let ordenacao = { coluna: "nome", direcao: "asc" };
+let cidadesCarregadas = [];
     const nomeInput    = document.getElementById("nomeInput");
     const salvarBtn    = document.getElementById("salvarBtn");
     const cancelarBtn  = document.getElementById("cancelarBtn");
@@ -157,45 +173,71 @@
       return snap.empty ? null : snap.docs[0].id;
     }
 
-    // ===== Listar cidades =====
-    async function carregarCidades() {
-      tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Carregando...</td></tr>';
-      try {
-        const snap = await cidadesRef.orderBy("cid_nome").get();
+async function carregarCidades() {
+  tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Carregando...</td></tr>';
+  try {
+    const snap = await cidadesRef.get(); // ordenação no cliente
+    cidadesCarregadas = [];
+    snap.forEach(docSnap => {
+      const data = docSnap.data();
+      cidadesCarregadas.push({
+        id: docSnap.id,
+        nome: data.cid_nome ?? ""
+      });
+    });
+    renderizarCidades();
+  } catch (err) {
+    console.error(err);
+    tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Erro ao carregar dados.</td></tr>';
+    mostrarStatus("Erro ao carregar cidades: " + err.message, "error");
+  }
+}
 
-        if (snap.empty) {
-          tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Nenhuma cidade cadastrada.</td></tr>';
-          return;
-        }
+function renderizarCidades() {
+  if (!cidadesCarregadas.length) {
+    tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Nenhuma cidade cadastrada.</td></tr>';
+    atualizarSetas();
+    return;
+  }
 
-        let html = "";
-        snap.forEach(docSnap => {
-          const data = docSnap.data();
-          html += `
-            <tr>
-              <td>${escapeHtml(data.cid_nome ?? "")}</td>
-              <td>
-                <div class="actions">
-                  <button class="btn-edit" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.cid_nome ?? "")}">Editar</button>
-                  <button class="btn-danger" data-id="${escapeHtml(docSnap.id)}" data-nome="${escapeHtml(data.cid_nome ?? "")}">Excluir</button>
-                </div>
-              </td>
-            </tr>`;
-        });
-        tabelaBody.innerHTML = html;
+  const { direcao } = ordenacao;
+  const fator = direcao === "asc" ? 1 : -1;
 
-        tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
-          btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id, btn.dataset.nome));
-        });
-        tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
-          btn.addEventListener("click", () => excluirCidade(btn.dataset.id, btn.dataset.nome));
-        });
-      } catch (err) {
-        console.error(err);
-        tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Erro ao carregar dados.</td></tr>';
-        mostrarStatus("Erro ao carregar cidades: " + err.message, "error");
-      }
-    }
+  const lista = [...cidadesCarregadas].sort((a, b) =>
+    (a.nome || "").localeCompare(b.nome || "", "pt-BR") * fator
+  );
+
+  let html = "";
+  lista.forEach(c => {
+    html += `
+      <tr>
+        <td>${escapeHtml(c.nome)}</td>
+        <td>
+          <div class="actions">
+            <button class="btn-edit" data-id="${escapeHtml(c.id)}" data-nome="${escapeHtml(c.nome)}">Editar</button>
+            <button class="btn-danger" data-id="${escapeHtml(c.id)}" data-nome="${escapeHtml(c.nome)}">Excluir</button>
+          </div>
+        </td>
+      </tr>`;
+  });
+  tabelaBody.innerHTML = html;
+
+  tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
+    btn.addEventListener("click", () => iniciarEdicao(btn.dataset.id, btn.dataset.nome));
+  });
+  tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
+    btn.addEventListener("click", () => excluirCidade(btn.dataset.id, btn.dataset.nome));
+  });
+
+  atualizarSetas();
+}
+
+function atualizarSetas() {
+  document.querySelectorAll("th .arrow").forEach(btn => {
+    const ativo = btn.dataset.col === ordenacao.coluna && btn.dataset.dir === ordenacao.direcao;
+    btn.classList.toggle("active", ativo);
+  });
+}
 
     // ===== Incluir ou alterar =====
     async function salvar() {
@@ -295,6 +337,12 @@
         tabelaBody.innerHTML = '<tr><td colspan="2" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
       }
     });
-  </script>
+document.querySelectorAll("th .arrow").forEach(btn => {
+  btn.addEventListener("click", () => {
+    ordenacao = { coluna: btn.dataset.col, direcao: btn.dataset.dir };
+    renderizarCidades();
+  });
+});
+</script>
 </body>
 </html>

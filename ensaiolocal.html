@@ -63,6 +63,15 @@
       display: inline-block; background: #e2e8f0; color: #4a5568;
       padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;
     }
+th .sortable { cursor: default; }
+th .sort-arrows { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+th .arrow {
+  padding: 0 4px; font-size: 10px; line-height: 1;
+  background: transparent; color: #a0aec0; border: none; cursor: pointer;
+  font-family: inherit; text-transform: none; letter-spacing: 0;
+}
+th .arrow:hover { color: #4299e1; }
+th .arrow.active { color: #2d3748; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -127,370 +136,452 @@
     </div>
 
     <table>
-      <thead>
-        <tr>
-          <th>Igreja</th>
-          <th>Semana</th>
-          <th>Dia</th>
-          <th>Hora</th>
-          <th>Periodicidade</th>
-          <th style="text-align:right;">Ações</th>
-        </tr>
-      </thead>
+<thead>
+  <tr>
+    <th>
+      <span class="sortable">Igreja</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="igreja" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="igreja" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Semana</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="semana" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="semana" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Dia</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="dia" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="dia" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Hora</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="hora" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="hora" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Periodicidade</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="periodicidade" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="periodicidade" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th style="text-align:right;">Ações</th>
+  </tr>
+</thead>
       <tbody id="tabelaBody">
         <tr><td colspan="6" class="empty-state">Carregando...</td></tr>
       </tbody>
     </table>
   </div>
 
-  <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
-      authDomain: "agendamusical.firebaseapp.com",
-      projectId: "agendamusical",
-      storageBucket: "agendamusical.firebasestorage.app",
-      messagingSenderId: "520688333374",
-      appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
-      measurementId: "G-CZ90WP8FZC"
-    };
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDbs_UqBP8Ny3-bfjSjCC3KgH0SqrT6Xx0",
+    authDomain: "agendamusical.firebaseapp.com",
+    projectId: "agendamusical",
+    storageBucket: "agendamusical.firebasestorage.app",
+    messagingSenderId: "520688333374",
+    appId: "1:520688333374:web:0d1e8b4623519ec568d76f",
+    measurementId: "G-CZ90WP8FZC"
+  };
 
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-    const ensaiosRef  = db.collection("ensaiolocal");
-    const igrejasRef  = db.collection("igreja");
-    const cidadesRef  = db.collection("cidade");
-    const horasRef    = db.collection("hora");
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const ensaiosRef  = db.collection("ensaiolocal");
+  const igrejasRef  = db.collection("igreja");
+  const cidadesRef  = db.collection("cidade");
+  const horasRef    = db.collection("hora");
 
-    const SEMANA_LABEL = { "1": "1ª", "2": "2ª", "3": "3ª", "4": "4ª", "5": "Última" };
-    const DIA_LABEL = {
-      "0": "Domingo", "1": "Segunda-feira", "2": "Terça-feira",
-      "3": "Quarta-feira", "4": "Quinta-feira", "5": "Sexta-feira", "6": "Sábado"
-    };
-    const PERIOD_LABEL = {
-      "T": "Todos", "I": "Meses ímpares", "P": "Meses pares",
-      "3M1": "Jan/Abr/Jul/Out", "3M2": "Fev/Mai/Ago/Nov", "3M3": "Mar/Jun/Set/Dez"
-    };
+  const SEMANA_LABEL = { "1": "1ª", "2": "2ª", "3": "3ª", "4": "4ª", "5": "Última" };
+  const DIA_LABEL = {
+    "0": "Domingo", "1": "Segunda-feira", "2": "Terça-feira",
+    "3": "Quarta-feira", "4": "Quinta-feira", "5": "Sexta-feira", "6": "Sábado"
+  };
+  const PERIOD_LABEL = {
+    "T": "Todos", "I": "Meses ímpares", "P": "Meses pares",
+    "3M1": "Jan/Abr/Jul/Out", "3M2": "Fev/Mai/Ago/Nov", "3M3": "Mar/Jun/Set/Dez"
+  };
 
-    let editandoId = null;
-    let igrejasCache = {};   // { docId: { nome, cidadeNome } }
-    let cidadesCache = {};   // { docId: cid_nome }  (indexado pelo docId da cidade)
-    let horasCache = {};     // { docId: hor_hora }
+  let editandoId = null;
+  let igrejasCache = {};
+  let cidadesCache = {};
+  let horasCache   = {};
 
-    const igrejaSelect        = document.getElementById("igrejaSelect");
-    const semanaSelect        = document.getElementById("semanaSelect");
-    const diaSelect           = document.getElementById("diaSelect");
-    const periodicidadeSelect = document.getElementById("periodicidadeSelect");
-    const horaSelect          = document.getElementById("horaSelect");
-    const salvarBtn           = document.getElementById("salvarBtn");
-    const cancelarBtn         = document.getElementById("cancelarBtn");
-    const tabelaBody          = document.getElementById("tabelaBody");
-    const statusEl            = document.getElementById("status");
+  // Ordenação
+  let ordenacao = { coluna: "igreja", direcao: "asc" };
+  let ensaiosCarregados = [];
 
-    function mostrarStatus(msg, tipo = "info") {
-      statusEl.textContent = msg;
-      statusEl.className = `status ${tipo}`;
-      if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 4000);
-    }
+  const igrejaSelect        = document.getElementById("igrejaSelect");
+  const semanaSelect        = document.getElementById("semanaSelect");
+  const diaSelect           = document.getElementById("diaSelect");
+  const periodicidadeSelect = document.getElementById("periodicidadeSelect");
+  const horaSelect          = document.getElementById("horaSelect");
+  const salvarBtn           = document.getElementById("salvarBtn");
+  const cancelarBtn         = document.getElementById("cancelarBtn");
+  const tabelaBody          = document.getElementById("tabelaBody");
+  const statusEl            = document.getElementById("status");
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
+  function mostrarStatus(msg, tipo = "info") {
+    statusEl.textContent = msg;
+    statusEl.className = `status ${tipo}`;
+    if (tipo !== "error") setTimeout(() => { statusEl.className = "status"; }, 4000);
+  }
 
-    function validar(igrejaId, semana, dia, horaId, periodicidade) {
-      if (!igrejaId) return "Selecione a igreja.";
-      if (!semana) return "Selecione a semana do mês.";
-      if (dia === "") return "Selecione o dia da semana.";
-      if (!horaId) return "Selecione a hora.";
-      if (!periodicidade) return "Selecione a periodicidade.";
-      return null;
-    }
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
 
-    // ===== Obter o docId do usuário logado (responsável) =====
-    async function obterDocIdResponsavel() {
-      try {
-        const sessao = sessionStorage.getItem('usuarioLogado');
-        if (sessao) {
-          const dados = JSON.parse(sessao);
-          if (dados.docId) return dados.docId;
-        }
-      } catch (e) { /* ignora */ }
+  function validar(igrejaId, semana, dia, horaId, periodicidade) {
+    if (!igrejaId) return "Selecione a igreja.";
+    if (!semana) return "Selecione a semana do mês.";
+    if (dia === "") return "Selecione o dia da semana.";
+    if (!horaId) return "Selecione a hora.";
+    if (!periodicidade) return "Selecione a periodicidade.";
+    return null;
+  }
 
-      try {
-        const sessao = localStorage.getItem('usuarioLogado');
-        if (sessao) {
-          const dados = JSON.parse(sessao);
-          if (dados.docId) return dados.docId;
-        }
-      } catch (e) { /* ignora */ }
-
-      const user = auth.currentUser;
-      if (!user || !user.email) return null;
-
-      const snap = await db.collection("usuario")
-        .where("usu_email", "==", user.email)
-        .limit(1)
-        .get();
-
-      return snap.empty ? null : snap.docs[0].id;
-    }
-
-    // ===== Carregar horas no select =====
-    async function carregarHoras() {
-      try {
-        const snap = await horasRef.orderBy("hor_hora").get();
-        horasCache = {};
-        let options = '<option value="">Selecione a hora...</option>';
-        snap.forEach(d => {
-          const h = d.data();
-          const hora = h.hor_hora || "";
-          horasCache[d.id] = hora;
-          options += `<option value="${escapeHtml(d.id)}">${escapeHtml(hora)}</option>`;
-        });
-        horaSelect.innerHTML = options;
-
-        if (editandoId) {
-          const docSnap = await ensaiosRef.doc(editandoId).get();
-          if (docSnap.exists) {
-            const e = docSnap.data();
-            if (e.ensloc_hora) horaSelect.value = e.ensloc_hora;
-          }
-        }
-      } catch (err) {
-        console.error(err);
-        horaSelect.innerHTML = '<option value="">Erro ao carregar horas</option>';
-        mostrarStatus("Erro ao carregar horas: " + err.message, "error");
+  async function obterDocIdResponsavel() {
+    try {
+      const sessao = sessionStorage.getItem('usuarioLogado');
+      if (sessao) {
+        const dados = JSON.parse(sessao);
+        if (dados.docId) return dados.docId;
       }
-    }
+    } catch (e) {}
 
-    // ===== Carregar igrejas (com cidade via igr_cid_id -> docId da cidade) =====
-    async function carregarIgrejas() {
-      try {
-        // Cidades indexadas pelo docId (mesmo formato usado no cadastro de igrejas)
-        const cidSnap = await cidadesRef.get();
-        cidadesCache = {};
-        cidSnap.forEach(d => {
-          const c = d.data();
-          cidadesCache[d.id] = c.cid_nome || "";
-          // Fallback: também indexa por cidade_id, caso alguma igreja use esse campo
-          if (c.cidade_id !== undefined && c.cidade_id !== null) {
-            cidadesCache[String(c.cidade_id)] = c.cid_nome || "";
-          }
-        });
-
-        const igrSnap = await igrejasRef.orderBy("igr_nome").get();
-        igrejasCache = {};
-        let options = '<option value="">Selecione a igreja...</option>';
-        igrSnap.forEach(d => {
-          const i = d.data();
-
-          // Prioridade: igr_cid_id (docId da cidade, usado no cadastro de igrejas)
-          // Fallback: igr_uni_id (cidade_id), caso exista em registros antigos
-          let cidadeNome = "";
-          if (i.igr_cid_id !== undefined && i.igr_cid_id !== null && i.igr_cid_id !== "") {
-            cidadeNome = cidadesCache[String(i.igr_cid_id)] || "";
-          }
-          if (!cidadeNome && i.igr_uni_id !== undefined && i.igr_uni_id !== null) {
-            cidadeNome = cidadesCache[String(i.igr_uni_id)] || "";
-          }
-
-          igrejasCache[d.id] = { nome: i.igr_nome || "", cidadeNome: cidadeNome };
-          const label = cidadeNome
-            ? `${i.igr_nome || ""} — ${cidadeNome}`
-            : `${i.igr_nome || ""}`;
-          options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
-        });
-        igrejaSelect.innerHTML = options;
-
-        if (editandoId) {
-          const docSnap = await ensaiosRef.doc(editandoId).get();
-          if (docSnap.exists) {
-            const e = docSnap.data();
-            if (e.ensloc_igreja_id) igrejaSelect.value = e.ensloc_igreja_id;
-          }
-        }
-      } catch (err) {
-        console.error(err);
-        igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
-        mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
+    try {
+      const sessao = localStorage.getItem('usuarioLogado');
+      if (sessao) {
+        const dados = JSON.parse(sessao);
+        if (dados.docId) return dados.docId;
       }
+    } catch (e) {}
+
+    const user = auth.currentUser;
+    if (!user || !user.email) return null;
+
+    const snap = await db.collection("usuario")
+      .where("usu_email", "==", user.email)
+      .limit(1)
+      .get();
+
+    return snap.empty ? null : snap.docs[0].id;
+  }
+
+  // ===== Carregar horas =====
+  async function carregarHoras() {
+    try {
+      const snap = await horasRef.orderBy("hor_hora").get();
+      horasCache = {};
+      let options = '<option value="">Selecione a hora...</option>';
+      snap.forEach(d => {
+        const h = d.data();
+        const hora = h.hor_hora || "";
+        horasCache[d.id] = hora;
+        options += `<option value="${escapeHtml(d.id)}">${escapeHtml(hora)}</option>`;
+      });
+      horaSelect.innerHTML = options;
+
+      if (editandoId) {
+        const docSnap = await ensaiosRef.doc(editandoId).get();
+        if (docSnap.exists) {
+          const e = docSnap.data();
+          if (e.ensloc_hora) horaSelect.value = e.ensloc_hora;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      horaSelect.innerHTML = '<option value="">Erro ao carregar horas</option>';
+      mostrarStatus("Erro ao carregar horas: " + err.message, "error");
     }
+  }
 
-    // ===== Listar ensaios locais =====
-    async function carregarEnsaios() {
-      tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Carregando...</td></tr>';
-      try {
-        const snap = await ensaiosRef.get();
+  // ===== Carregar igrejas =====
+  async function carregarIgrejas() {
+    try {
+      const cidSnap = await cidadesRef.get();
+      cidadesCache = {};
+      cidSnap.forEach(d => {
+        const c = d.data();
+        cidadesCache[d.id] = c.cid_nome || "";
+        if (c.cidade_id !== undefined && c.cidade_id !== null) {
+          cidadesCache[String(c.cidade_id)] = c.cid_nome || "";
+        }
+      });
 
-        if (snap.empty) {
-          tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhum ensaio local cadastrado.</td></tr>';
-          return;
+      const igrSnap = await igrejasRef.orderBy("igr_nome").get();
+      igrejasCache = {};
+      let options = '<option value="">Selecione a igreja...</option>';
+      igrSnap.forEach(d => {
+        const i = d.data();
+
+        let cidadeNome = "";
+        if (i.igr_cid_id !== undefined && i.igr_cid_id !== null && i.igr_cid_id !== "") {
+          cidadeNome = cidadesCache[String(i.igr_cid_id)] || "";
+        }
+        if (!cidadeNome && i.igr_uni_id !== undefined && i.igr_uni_id !== null) {
+          cidadeNome = cidadesCache[String(i.igr_uni_id)] || "";
         }
 
-        let html = "";
-        snap.forEach(docSnap => {
-          const data = docSnap.data();
-          const igr = igrejasCache[data.ensloc_igreja_id];
-          let igrLabel;
-          if (igr) {
-            igrLabel = igr.cidadeNome
-              ? `${igr.nome} — ${igr.cidadeNome}`
-              : igr.nome;
-          } else {
-            igrLabel = "(igreja não encontrada)";
-          }
-          const semanaLabel = SEMANA_LABEL[String(data.ensloc_semana)] || "?";
-          const diaLabel = DIA_LABEL[String(data.ensloc_dia_semana)] || "?";
-          const horaLabel = horasCache[data.ensloc_hora] || "(hora não encontrada)";
-          const periodLabel = PERIOD_LABEL[data.ensloc_periodicidade] || "?";
-          html += `
-            <tr>
-              <td>${escapeHtml(igrLabel)}</td>
-              <td><span class="badge">${escapeHtml(semanaLabel)}</span></td>
-              <td>${escapeHtml(diaLabel)}</td>
-              <td class="hora-cell">${escapeHtml(horaLabel)}</td>
-              <td><span class="badge">${escapeHtml(periodLabel)}</span></td>
-              <td>
-                <div class="actions">
-                  <button type="button" class="btn-edit" data-id="${escapeHtml(docSnap.id)}"
-                    data-igreja="${escapeHtml(data.ensloc_igreja_id ?? "")}"
-                    data-semana="${escapeHtml(String(data.ensloc_semana ?? ""))}"
-                    data-dia="${escapeHtml(String(data.ensloc_dia_semana ?? ""))}"
-                    data-hora="${escapeHtml(data.ensloc_hora ?? "")}"
-                    data-period="${escapeHtml(data.ensloc_periodicidade ?? "")}">Editar</button>
-                  <button type="button" class="btn-danger" data-id="${escapeHtml(docSnap.id)}"
-                    data-igreja-label="${escapeHtml(igrLabel)}"
-                    data-semana-label="${escapeHtml(semanaLabel)}"
-                    data-dia-label="${escapeHtml(diaLabel)}"
-                    data-hora-label="${escapeHtml(horaLabel)}">Excluir</button>
-                </div>
-              </td>
-            </tr>`;
-        });
-        tabelaBody.innerHTML = html;
+        igrejasCache[d.id] = { nome: i.igr_nome || "", cidadeNome: cidadeNome };
+        const label = cidadeNome
+          ? `${i.igr_nome || ""} — ${cidadeNome}`
+          : `${i.igr_nome || ""}`;
+        options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
+      });
+      igrejaSelect.innerHTML = options;
 
-        tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
-          btn.addEventListener("click", () => iniciarEdicao(btn.dataset));
-        });
-        tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
-          btn.addEventListener("click", () => excluirEnsaio(btn.dataset));
-        });
-      } catch (err) {
-        console.error(err);
-        tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Erro ao carregar dados.</td></tr>';
-        mostrarStatus("Erro ao carregar ensaios: " + err.message, "error");
-      }
-    }
-
-    // ===== Incluir ou alterar =====
-    async function salvar() {
-      const igrejaId = igrejaSelect.value;
-      const semana = semanaSelect.value;
-      const dia = diaSelect.value;
-      const horaId = horaSelect.value;
-      const periodicidade = periodicidadeSelect.value;
-
-      const erro = validar(igrejaId, semana, dia, horaId, periodicidade);
-      if (erro) { mostrarStatus(erro, "error"); return; }
-
-      salvarBtn.disabled = true;
-      salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
-
-      try {
-        const docIdResponsavel = await obterDocIdResponsavel();
-
-        const payload = {
-          ensloc_igreja_id: igrejaId,
-          ensloc_semana: Number(semana),
-          ensloc_dia_semana: Number(dia),
-          ensloc_hora: horaId,
-          ensloc_periodicidade: periodicidade,
-          ensloc_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
-          ensloc_id_responsavel: docIdResponsavel
-        };
-
-        if (editandoId) {
-          await ensaiosRef.doc(editandoId).update(payload);
-          mostrarStatus("Ensaio local alterado com sucesso.", "success");
-          sairModoEdicao();
-        } else {
-          const docRef = await ensaiosRef.add(payload);
-          mostrarStatus(`Ensaio local incluído com sucesso. ID: ${docRef.id}`, "success");
+      if (editandoId) {
+        const docSnap = await ensaiosRef.doc(editandoId).get();
+        if (docSnap.exists) {
+          const e = docSnap.data();
+          if (e.ensloc_igreja_id) igrejaSelect.value = e.ensloc_igreja_id;
         }
-        igrejaSelect.value = "";
-        semanaSelect.value = "";
-        diaSelect.value = "";
-        horaSelect.value = "";
-        periodicidadeSelect.value = "";
-        await carregarEnsaios();
-      } catch (err) {
-        console.error(err);
-        mostrarStatus("Erro ao salvar: " + err.message, "error");
-      } finally {
-        salvarBtn.disabled = false;
-        salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
       }
+    } catch (err) {
+      console.error(err);
+      igrejaSelect.innerHTML = '<option value="">Erro ao carregar igrejas</option>';
+      mostrarStatus("Erro ao carregar igrejas: " + err.message, "error");
+    }
+  }
+
+  // ===== Listar ensaios (busca e guarda na lista) =====
+  async function carregarEnsaios() {
+    tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Carregando...</td></tr>';
+    try {
+      const snap = await ensaiosRef.get();
+      ensaiosCarregados = [];
+      snap.forEach(docSnap => {
+        const data = docSnap.data();
+        const igr = igrejasCache[data.ensloc_igreja_id];
+        const igrLabel = igr
+          ? (igr.cidadeNome ? `${igr.nome} — ${igr.cidadeNome}` : igr.nome)
+          : "(igreja não encontrada)";
+        const semanaNum = String(data.ensloc_semana ?? "");
+        const diaNum = String(data.ensloc_dia_semana ?? "");
+        ensaiosCarregados.push({
+          id: docSnap.id,
+          igrejaId: data.ensloc_igreja_id ?? "",
+          igrejaLabel: igrLabel,
+          semana: semanaNum,
+          semanaLabel: SEMANA_LABEL[semanaNum] || "?",
+          dia: diaNum,
+          diaLabel: DIA_LABEL[diaNum] || "?",
+          horaId: data.ensloc_hora ?? "",
+          horaLabel: horasCache[data.ensloc_hora] || "(hora não encontrada)",
+          periodicidade: data.ensloc_periodicidade ?? "",
+          periodLabel: PERIOD_LABEL[data.ensloc_periodicidade] || "?"
+        });
+      });
+      renderizarEnsaios();
+    } catch (err) {
+      console.error(err);
+      tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Erro ao carregar dados.</td></tr>';
+      mostrarStatus("Erro ao carregar ensaios: " + err.message, "error");
+    }
+  }
+
+  // ===== Renderizar tabela conforme ordenação =====
+  function renderizarEnsaios() {
+    if (!ensaiosCarregados.length) {
+      tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhum ensaio local cadastrado.</td></tr>';
+      atualizarSetas();
+      return;
     }
 
-    // ===== Entrar em modo de edição =====
-    function iniciarEdicao(d) {
-      editandoId = d.id;
-      igrejaSelect.value = d.igreja || "";
-      semanaSelect.value = d.semana || "";
-      diaSelect.value = d.dia || "";
-      horaSelect.value = d.hora || "";
-      periodicidadeSelect.value = d.period || "";
-      salvarBtn.textContent = "Salvar";
-      cancelarBtn.style.display = "inline-block";
-      mostrarStatus(`Editando ensaio local`, "info");
-    }
+    const { coluna, direcao } = ordenacao;
+    const fator = direcao === "asc" ? 1 : -1;
 
-    function sairModoEdicao() {
-      editandoId = null;
+    const lista = [...ensaiosCarregados].sort((a, b) => {
+      switch (coluna) {
+        case "semana":
+          return ((Number(a.semana) || 0) - (Number(b.semana) || 0)) * fator;
+        case "dia":
+          return ((Number(a.dia) || 0) - (Number(b.dia) || 0)) * fator;
+        case "hora":
+          return (a.horaLabel || "").localeCompare(b.horaLabel || "", "pt-BR") * fator;
+        case "periodicidade":
+          return (a.periodLabel || "").localeCompare(b.periodLabel || "", "pt-BR") * fator;
+        case "igreja":
+        default:
+          return (a.igrejaLabel || "").localeCompare(b.igrejaLabel || "", "pt-BR") * fator;
+      }
+    });
+
+    let html = "";
+    lista.forEach(e => {
+      html += `
+        <tr>
+          <td>${escapeHtml(e.igrejaLabel)}</td>
+          <td><span class="badge">${escapeHtml(e.semanaLabel)}</span></td>
+          <td>${escapeHtml(e.diaLabel)}</td>
+          <td class="hora-cell">${escapeHtml(e.horaLabel)}</td>
+          <td><span class="badge">${escapeHtml(e.periodLabel)}</span></td>
+          <td>
+            <div class="actions">
+              <button type="button" class="btn-edit"
+                data-id="${escapeHtml(e.id)}"
+                data-igreja="${escapeHtml(e.igrejaId)}"
+                data-semana="${escapeHtml(e.semana)}"
+                data-dia="${escapeHtml(e.dia)}"
+                data-hora="${escapeHtml(e.horaId)}"
+                data-period="${escapeHtml(e.periodicidade)}">Editar</button>
+              <button type="button" class="btn-danger"
+                data-id="${escapeHtml(e.id)}"
+                data-igreja-label="${escapeHtml(e.igrejaLabel)}"
+                data-semana-label="${escapeHtml(e.semanaLabel)}"
+                data-dia-label="${escapeHtml(e.diaLabel)}"
+                data-hora-label="${escapeHtml(e.horaLabel)}">Excluir</button>
+            </div>
+          </td>
+        </tr>`;
+    });
+    tabelaBody.innerHTML = html;
+
+    tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
+      btn.addEventListener("click", () => iniciarEdicao(btn.dataset));
+    });
+    tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
+      btn.addEventListener("click", () => excluirEnsaio(btn.dataset));
+    });
+
+    atualizarSetas();
+  }
+
+  function atualizarSetas() {
+    document.querySelectorAll("th .arrow").forEach(btn => {
+      const ativo = btn.dataset.col === ordenacao.coluna && btn.dataset.dir === ordenacao.direcao;
+      btn.classList.toggle("active", ativo);
+    });
+  }
+
+  // ===== Incluir ou alterar =====
+  async function salvar() {
+    const igrejaId = igrejaSelect.value;
+    const semana = semanaSelect.value;
+    const dia = diaSelect.value;
+    const horaId = horaSelect.value;
+    const periodicidade = periodicidadeSelect.value;
+
+    const erro = validar(igrejaId, semana, dia, horaId, periodicidade);
+    if (erro) { mostrarStatus(erro, "error"); return; }
+
+    salvarBtn.disabled = true;
+    salvarBtn.textContent = editandoId ? "Salvando..." : "Incluindo...";
+
+    try {
+      const docIdResponsavel = await obterDocIdResponsavel();
+
+      const payload = {
+        ensloc_igreja_id: igrejaId,
+        ensloc_semana: Number(semana),
+        ensloc_dia_semana: Number(dia),
+        ensloc_hora: horaId,
+        ensloc_periodicidade: periodicidade,
+        ensloc_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
+        ensloc_id_responsavel: docIdResponsavel
+      };
+
+      if (editandoId) {
+        await ensaiosRef.doc(editandoId).update(payload);
+        mostrarStatus("Ensaio local alterado com sucesso.", "success");
+        sairModoEdicao();
+      } else {
+        const docRef = await ensaiosRef.add(payload);
+        mostrarStatus(`Ensaio local incluído com sucesso. ID: ${docRef.id}`, "success");
+      }
       igrejaSelect.value = "";
       semanaSelect.value = "";
       diaSelect.value = "";
       horaSelect.value = "";
       periodicidadeSelect.value = "";
-      salvarBtn.textContent = "Incluir";
-      cancelarBtn.style.display = "none";
+      await carregarEnsaios();
+    } catch (err) {
+      console.error(err);
+      mostrarStatus("Erro ao salvar: " + err.message, "error");
+    } finally {
+      salvarBtn.disabled = false;
+      salvarBtn.textContent = editandoId ? "Salvar" : "Incluir";
     }
+  }
 
-    // ===== Excluir =====
-    async function excluirEnsaio(d) {
-      const msg = `Excluir o ensaio local da igreja "${d.igrejaLabel}" (${d.semanaLabel} — ${d.diaLabel} — ${d.horaLabel})?`;
-      if (!confirm(msg)) return;
-      try {
-        await ensaiosRef.doc(d.id).delete();
-        mostrarStatus("Ensaio local excluído com sucesso.", "success");
-        if (editandoId === d.id) sairModoEdicao();
-        await carregarEnsaios();
-      } catch (err) {
-        console.error(err);
-        mostrarStatus("Erro ao excluir: " + err.message, "error");
-      }
+  // ===== Edição =====
+  function iniciarEdicao(d) {
+    editandoId = d.id;
+    igrejaSelect.value = d.igreja || "";
+    semanaSelect.value = d.semana || "";
+    diaSelect.value = d.dia || "";
+    horaSelect.value = d.hora || "";
+    periodicidadeSelect.value = d.period || "";
+    salvarBtn.textContent = "Salvar";
+    cancelarBtn.style.display = "inline-block";
+    mostrarStatus(`Editando ensaio local`, "info");
+  }
+
+  function sairModoEdicao() {
+    editandoId = null;
+    igrejaSelect.value = "";
+    semanaSelect.value = "";
+    diaSelect.value = "";
+    horaSelect.value = "";
+    periodicidadeSelect.value = "";
+    salvarBtn.textContent = "Incluir";
+    cancelarBtn.style.display = "none";
+  }
+
+  // ===== Excluir =====
+  async function excluirEnsaio(d) {
+    const msg = `Excluir o ensaio local da igreja "${d.igrejaLabel}" (${d.semanaLabel} — ${d.diaLabel} — ${d.horaLabel})?`;
+    if (!confirm(msg)) return;
+    try {
+      await ensaiosRef.doc(d.id).delete();
+      mostrarStatus("Ensaio local excluído com sucesso.", "success");
+      if (editandoId === d.id) sairModoEdicao();
+      await carregarEnsaios();
+    } catch (err) {
+      console.error(err);
+      mostrarStatus("Erro ao excluir: " + err.message, "error");
     }
+  }
 
-    // ===== Eventos =====
-    salvarBtn.addEventListener("click", salvar);
-    cancelarBtn.addEventListener("click", () => {
-      sairModoEdicao();
-      mostrarStatus("Edição cancelada.", "info");
-    });
+  // ===== Eventos =====
+  salvarBtn.addEventListener("click", salvar);
+  cancelarBtn.addEventListener("click", () => {
+    sairModoEdicao();
+    mostrarStatus("Edição cancelada.", "info");
+  });
 
-    // ===== Inicialização protegida =====
-    auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        await carregarHoras();
-        await carregarIgrejas();
-        await carregarEnsaios();
-      } else {
-        tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
-      }
+  // Setas de ordenação
+  document.querySelectorAll("th .arrow").forEach(btn => {
+    btn.addEventListener("click", () => {
+      ordenacao = { coluna: btn.dataset.col, direcao: btn.dataset.dir };
+      renderizarEnsaios();
     });
+  });
+
+  // ===== Inicialização =====
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      await carregarHoras();
+      await carregarIgrejas();
+      await carregarEnsaios();
+    } else {
+      tabelaBody.innerHTML = '<tr><td colspan="6" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
+    }
+  });
+</script>
   </script>
 </body>
 </html>
