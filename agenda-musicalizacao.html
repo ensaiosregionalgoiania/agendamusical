@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Musical 2027 – Regional Goiânia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="agenda.css">
+
+</head>
+<body data-secao="musicalizacao-infantil">
+  <!-- ===== Agenda (visível após login) ===== -->
+  <div id="agendaApp">
+  <div class="flex min-h-screen flex-col">
+    <!-- ===== Header ===== -->
+    <header class="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+      <div class="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+        <a class="min-w-0" href="agenda.html">
+          <p class="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Congregação Cristã no Brasil</p>
+          <p class="truncate font-display text-xl font-bold leading-tight text-primary">Agenda Musical 2027 · Regional Goiânia</p>
+        </a>
+        <button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 shrink-0" type="button" onclick="window.print()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
+          Emitir PDF
+        </button>
+        <button id="logoutAgenda" type="button" class="h-9 rounded-md border border-border px-3 text-sm font-medium cursor-pointer print:hidden" style="display:none; grid-column:2;" onclick="window.parent.document.getElementById('logoutBtn').click()">Sair</button>
+      </div>
+      <nav aria-label="Seções da agenda" class="border-t border-border bg-secondary/60">
+        <div class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 py-1.5">
+          
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="calendario" href="agenda.html">Calendário</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="reunioes" href="agenda-reunioes.html">Reuniões Ministeriais da Música</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="ensaios-regionais" href="agenda-ensaios-regionais.html">Ensaios Regionais</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="ensaios-locais" href="agenda-ensaios-locais.html">Ensaios Locais</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="ministerio" href="agenda-ministerio.html">Ministério</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="secretarios" href="agenda-secretarios.html">Secretários</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background" data-secao="regulamento" href="agenda-regulamento.html">Regulamento</a>
+          <a class="agenda-link shrink-0 rounded-sm px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors bg-primary hover:bg-primary" data-secao="musicalizacao-infantil" href="agenda-musicalizacao.html" aria-current="page">Musicalização Infantil</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+<section id="secao-musicalizacao-infantil">
+        <div class="border-b border-border bg-secondary/50">
+          <div class="mx-auto max-w-6xl px-4 py-8">
+            <h1 class="text-3xl font-bold uppercase text-primary sm:text-4xl">Musicalização Infantil</h1>
+            <p class="mt-2 max-w-3xl text-muted-foreground">Nota sobre a Musicalização e Conselhos Diversos.</p>
+          </div>
+        </div>
+        <div class="mx-auto max-w-4xl px-4 py-8">
+          <h2 class="mt-1 text-3xl font-bold uppercase text-primary">Nota sobre a Musicalização e Conselhos Diversos</h2>
+          <nav aria-label="Capítulos" class="mt-5 rounded-md bg-muted p-4">
+            <ul class="grid gap-1 text-sm sm:grid-cols-2">
+              <li><a class="hover:text-primary hover:underline" href="#musi-cap-1">MUSICALIZAÇÃO INFANTIL</a></li>
+              <li><a class="hover:text-primary hover:underline" href="#musi-cap-2">CONSELHOS DIVERSOS PARA ENCARREGADOS REGIONAIS, LOCAIS, EXAMINADORAS DE ORGANISTAS E INSTRUTORES(AS)</a></li>
+            </ul>
+          </nav>
+          <article class="mt-6 space-y-3 leading-relaxed">
+              <h3 id="musi-cap-1" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">MUSICALIZAÇÃO INFANTIL</h3>
+              <p>&quot;Em meio às tantas influências externas que cercam as crianças hoje, este trabalho tem como objetivo semear o Evangelho e fortalecer a fé desde a infância por meio da escuta atenta e da compreensão dos nossos Hinos de Louvores e Súplicas a Deus.</p>
+              <p>Com linguagem própria para a idade (4 a 11 anos), o projeto une a poesia sacra inspirada nas Escrituras aos elementos musicais. Assim, as crianças desenvolvem aos poucos a percepção auditiva, o senso rítmico, a afinação e o respeito ao estilo sacro.</p>
+              <p>Mais do que ensinar conceitos musicais, o propósito é ajudá-las a guardar a Palavra no coração e a cantar com entendimento, reverência e adorar a Deus com um coração sincero.&quot;</p>
+              <h4 class="pt-2 font-display text-lg font-bold">Anciães que acompanham a Musicalização Infantil</h4>
+              <p>Irmão Rodrigo Rabelo Calixto - Jardim Europa/Goiânia</p>
+              <p>Irmão Luciano Ferreira Pontes - Setor Garavelo/Ap. de Goiânia</p>
+
+              <h3 id="musi-cap-2" class="scroll-mt-36 pt-6 text-xl font-bold text-primary">CONSELHOS DIVERSOS PARA ENCARREGADOS REGIONAIS, LOCAIS, EXAMINADORAS DE ORGANISTAS E INSTRUTORES(AS)</h3>
+              <h4 class="pt-2 font-display text-lg font-bold">CONDUÇÃO DO GRUPO DE ESTUDOS MUSICAIS</h4>
+              <p>Os Encarregados, Examinadoras e Instrutores(as) devem conduzir o ensino musical, os testes e os exames com amor. É importante corrigir a parte técnica quando necessário, mas sempre com carinho e mansidão, evitando criar um ambiente de ensino e avaliação com rigor excessivo que gera desânimo nos alunos e alunas.</p>
+              <h4 class="pt-2 font-display text-lg font-bold">TRABALHO EM COMUNHÃO E SUBMISSÃO AO MINISTÉRIO</h4>
+              <p>Todas as decisões referentes ao ensino, ensaios, exames e orientações devem ser tomadas em perfeita comunhão com os anciães e cooperadores, para que a unidade do Corpo de Cristo seja preservada.</p>
+              <h4 class="pt-2 font-display text-lg font-bold">ZELO PELA FORMAÇÃO INTEGRAL DOS MÚSICOS E ORGANISTAS</h4>
+              <p>Os aprendizes não devem ser vistos apenas como futuros integrantes da orquestra, mas como almas de valor na presença de Deus que precisam ser firmadas na fé. Acompanhar o crescimento espiritual e a frequência deles nos cultos e nos GEMs faz parte da missão e do zelo de quem ensina na casa de Deus.</p>
+              <h4 class="pt-2 font-display text-lg font-bold">ZELO PELO CARÁTER SACRO DA NOSSA MÚSICA</h4>
+              <p>A poesia dos nossos hinos é inspirada na Palavra de Deus. Por isso, todos que trabalham na parte musical devem ler e compreender a poesia sacra antes de executar ou ensinar os hinos, equilibrando o andamento e a dinâmica ao sentimento espiritual contido em cada na letra. Lembremo-nos também que a orquestra deve apoiar o canto da irmandade, sem que os instrumentos se sobressaiam, mas em prol da manutenção da unidade.</p>
+              <p>Manter a fidelidade aos andamentos, respirações e caráter dos hinos favorece a comunhão e permite que a irmandade consiga meditar na poesia enquanto canta.</p>
+              <h4 class="pt-2 font-display text-lg font-bold">A ESPIRITUALIDADE E A TÉCNICA</h4>
+              <p>A técnica musical é uma ferramenta indispensável para servirmos a Deus na parte musical, mas jamais deve estar desassociada da comunhão espiritual.</p>
+              <p>Devemos ensinar os aprendizes a buscarem comunhão em oração antes de pegarem nos seus instrumentos, lembrando que Deus tem prazer em receber o louvor de um coração humilde e quebrantado, mas ele rejeita a exibição do soberbo.</p>
+              <p>É a oração sincera, pedindo sabedoria, paz e o respeito pela Casa de Deus, que torna nosso louvor agradável a Deus e, como resposta, ele manifesta as virtudes espirituais no meio da irmandade.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-border bg-muted px-4 py-6 text-center text-sm text-muted-foreground">
+      Congregação Cristã no Brasil · Regional Goiânia · Agenda Musical 2027
+    </footer>
+  </div>
+  </div>
+
+<script src="agenda-comum.js"></script>
+</body>
+</html>
