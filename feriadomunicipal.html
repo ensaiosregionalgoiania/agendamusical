@@ -62,7 +62,19 @@
     .status.info { display: block; background: #bee3f8; color: #2a4365; }
     .char-counter { font-size: 12px; color: #a0aec0; text-align: right; margin-top: 2px; margin-bottom: 8px; }
     .hint { font-size: 11px; color: #a0aec0; margin-top: 2px; }
-  </style>
+
+/* ===== Ordenação ===== */
+th .sortable { cursor: default; }
+th .sort-arrows { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+th .arrow {
+  padding: 0 4px; font-size: 10px; line-height: 1;
+  background: transparent; color: #a0aec0; border: none; cursor: pointer;
+  font-family: inherit; text-transform: none; letter-spacing: 0;
+}
+th .arrow:hover { color: #4299e1; }
+th .arrow.active { color: #2d3748; font-weight: 700; }
+
+</style>
 </head>
 <body>
   <div class="container">
@@ -94,14 +106,32 @@
     </div>
 
     <table>
-      <thead>
-        <tr>
-          <th>Descrição</th>
-          <th>Data</th>
-          <th>Cidade</th>
-          <th style="text-align:right;">Ações</th>
-        </tr>
-      </thead>
+<thead>
+  <tr>
+    <th>
+      <span class="sortable">Descrição</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="descricao" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="descricao" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Data</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="data" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="data" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Cidade</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="cidade" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="cidade" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th style="text-align:right;">Ações</th>
+  </tr>
+</thead>
       <tbody id="tabelaBody">
         <tr><td colspan="4" class="empty-state">Carregando...</td></tr>
       </tbody>
@@ -127,6 +157,8 @@
 
     let editandoId = null;
     let cidadesCache = {}; // { id: nome }
+    let ordenacao = { coluna: "data", direcao: "asc" };
+    let feriadosCarregados = [];
 
     const cidadeSelect   = document.getElementById("cidadeSelect");
     const dataInput      = document.getElementById("dataInput");
@@ -232,47 +264,100 @@
       }
     }
 
-    // ===== Listar feriados =====
+    // ===== Listar feriados (ordenação no cliente) =====
     async function carregarFeriados() {
       tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Carregando...</td></tr>';
       try {
-        const snap = await feriadosRef.orderBy("fermun_data").get();
-
-        if (snap.empty) {
-          tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Nenhum feriado cadastrado.</td></tr>';
-          return;
-        }
-
-        let html = "";
+        const snap = await feriadosRef.get(); // ordenação no cliente
+        feriadosCarregados = [];
         snap.forEach(docSnap => {
           const data = docSnap.data();
           const nomeCidade = cidadesCache[data.fermun_cidade_id] || "(cidade não encontrada)";
-          html += `
-            <tr>
-              <td>${escapeHtml(data.fermun_descricao ?? "")}</td>
-              <td class="data-cell">${escapeHtml(data.fermun_data ?? "")}</td>
-              <td>${escapeHtml(nomeCidade)}</td>
-              <td>
-                <div class="actions">
-                  <button type="button" class="btn-edit" data-id="${escapeHtml(docSnap.id)}" data-cidade="${escapeHtml(data.fermun_cidade_id ?? "")}" data-data="${escapeHtml(data.fermun_data ?? "")}" data-desc="${escapeHtml(data.fermun_descricao ?? "")}">Editar</button>
-                  <button type="button" class="btn-danger" data-id="${escapeHtml(docSnap.id)}" data-desc="${escapeHtml(data.fermun_descricao ?? "")}">Excluir</button>
-                </div>
-              </td>
-            </tr>`;
+          feriadosCarregados.push({
+            id: docSnap.id,
+            descricao: data.fermun_descricao ?? "",
+            data: data.fermun_data ?? "",
+            cidadeId: data.fermun_cidade_id ?? "",
+            cidadeNome: nomeCidade
+          });
         });
-        tabelaBody.innerHTML = html;
-
-        tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
-          btn.addEventListener("click", () => iniciarEdicao(btn.dataset));
-        });
-        tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
-          btn.addEventListener("click", () => excluirFeriado(btn.dataset.id, btn.dataset.desc));
-        });
+        renderizarFeriados();
       } catch (err) {
         console.error(err);
         tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Erro ao carregar dados.</td></tr>';
         mostrarStatus("Erro ao carregar feriados: " + err.message, "error");
       }
+    }
+
+    // ===== Renderizar tabela aplicando ordenação =====
+    function renderizarFeriados() {
+      if (!feriadosCarregados.length) {
+        tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Nenhum feriado cadastrado.</td></tr>';
+        atualizarSetas();
+        return;
+      }
+
+      const { coluna, direcao } = ordenacao;
+      const fator = direcao === "asc" ? 1 : -1;
+
+      const lista = [...feriadosCarregados].sort((a, b) => {
+        switch (coluna) {
+          case "descricao":
+            return (a.descricao || "").localeCompare(b.descricao || "", "pt-BR") * fator;
+          case "cidade":
+            return (a.cidadeNome || "").localeCompare(b.cidadeNome || "", "pt-BR") * fator;
+          case "data":
+          default:
+            return compararDataDDMM(a.data, b.data) * fator;
+        }
+      });
+
+      let html = "";
+      lista.forEach(f => {
+        html += `
+          <tr>
+            <td>${escapeHtml(f.descricao)}</td>
+            <td class="data-cell">${escapeHtml(f.data)}</td>
+            <td>${escapeHtml(f.cidadeNome)}</td>
+            <td>
+              <div class="actions">
+                <button type="button" class="btn-edit"
+                  data-id="${escapeHtml(f.id)}"
+                  data-cidade="${escapeHtml(f.cidadeId)}"
+                  data-data="${escapeHtml(f.data)}"
+                  data-desc="${escapeHtml(f.descricao)}">Editar</button>
+                <button type="button" class="btn-danger"
+                  data-id="${escapeHtml(f.id)}"
+                  data-desc="${escapeHtml(f.descricao)}">Excluir</button>
+              </div>
+            </td>
+          </tr>`;
+      });
+      tabelaBody.innerHTML = html;
+
+      tabelaBody.querySelectorAll(".btn-edit").forEach(btn => {
+        btn.addEventListener("click", () => iniciarEdicao(btn.dataset));
+      });
+      tabelaBody.querySelectorAll(".btn-danger").forEach(btn => {
+        btn.addEventListener("click", () => excluirFeriado(btn.dataset.id, btn.dataset.desc));
+      });
+
+      atualizarSetas();
+    }
+
+    // Compara duas datas no formato DD/MM priorizando mês e depois dia (ordem cronológica no ano)
+    function compararDataDDMM(a, b) {
+      const [da, ma] = String(a || "").split("/").map(n => parseInt(n, 10) || 0);
+      const [db, mb] = String(b || "").split("/").map(n => parseInt(n, 10) || 0);
+      if (ma !== mb) return ma - mb;
+      return da - db;
+    }
+
+    function atualizarSetas() {
+      document.querySelectorAll("th .arrow").forEach(btn => {
+        const ativo = btn.dataset.col === ordenacao.coluna && btn.dataset.dir === ordenacao.direcao;
+        btn.classList.toggle("active", ativo);
+      });
     }
 
     // ===== Incluir ou alterar =====
@@ -379,6 +464,14 @@
       if (e.key === "Enter") salvar();
     });
 
+    // ===== Eventos das setas de ordenação =====
+    document.querySelectorAll("th .arrow").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ordenacao = { coluna: btn.dataset.col, direcao: btn.dataset.dir };
+        renderizarFeriados();
+      });
+    });
+
     // ===== Inicialização protegida =====
     auth.onAuthStateChanged(async (user) => {
       if (user) {
@@ -388,6 +481,6 @@
         tabelaBody.innerHTML = '<tr><td colspan="4" class="empty-state">Sessão expirada. Faça login novamente.</td></tr>';
       }
     });
-  </script>
+</script>
 </body>
 </html>

@@ -94,6 +94,16 @@
     .selected-count { font-size: 11px; color: #718096; margin-top: 3px; }
 
     @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+/* ===== Ordenação ===== */
+th .sortable { cursor: default; }
+th .sort-arrows { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+th .arrow {
+  padding: 0 4px; font-size: 10px; line-height: 1;
+  background: transparent; color: #a0aec0; border: none; cursor: pointer;
+  font-family: inherit; text-transform: none; letter-spacing: 0;
+}
+th .arrow:hover { color: #4299e1; }
+th .arrow.active { color: #2d3748; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -142,11 +152,53 @@
     </div>
 
     <table>
-      <thead>
-        <tr>
-          <th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Igreja</th><th>Funções</th><th style="text-align:center;">Admin</th><th style="text-align:right;">Ações</th>
-        </tr>
-      </thead>
+<thead>
+  <tr>
+    <th>
+      <span class="sortable">Nome</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="nome" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="nome" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">E-mail</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="email" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="email" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">WhatsApp</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="whatsapp" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="whatsapp" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Igreja</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="igreja" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="igreja" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th>
+      <span class="sortable">Funções</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="funcoes" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="funcoes" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th style="text-align:center;">
+      <span class="sortable">Admin</span>
+      <span class="sort-arrows">
+        <button type="button" class="arrow" data-col="admin" data-dir="asc" title="Crescente">▲</button>
+        <button type="button" class="arrow" data-col="admin" data-dir="desc" title="Decrescente">▼</button>
+      </span>
+    </th>
+    <th style="text-align:right;">Ações</th>
+  </tr>
+</thead>
       <tbody id="tabelaBody">
         <tr><td colspan="7" class="empty-state">Carregando...</td></tr>
       </tbody>
@@ -182,7 +234,8 @@ const SENHA_PADRAO = "123456";
 let editandoId = null;
 let usuarioLogadoDocId = null;
 let ehPrimeiroAdmin = false;
-
+let ordenacao = { coluna: "nome", direcao: "asc" };
+let usuariosCarregados = [];
 let igrejasCache = {};
 let setoresCache = {};
 let cidadesCache = {};
@@ -383,16 +436,10 @@ async function carregarIgrejas() {
   }
 }
 
-// ===== Carregar usuários + funções vinculadas =====
 async function carregarUsuarios() {
   tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Carregando...</td></tr>';
   try {
-    const snap = await usuariosRef.orderBy("usu_nome").get();
-    if (snap.empty) {
-      tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
-      return;
-    }
-
+    const snap = await usuariosRef.get(); // ordenação no cliente
     const vinculosSnap = await usuarioFuncaoRef.get();
     const funcoesPorUsuario = {};
     vinculosSnap.forEach(d => {
@@ -403,7 +450,7 @@ async function carregarUsuarios() {
       funcoesPorUsuario[v.usufun_usuario_id].push(v.usufun_funcao_id);
     });
 
-    let html = "";
+    usuariosCarregados = [];
     snap.forEach(d => {
       const u = d.data();
       const igr = igrejasCache[u.usu_igr_id];
@@ -412,34 +459,91 @@ async function carregarUsuarios() {
       const funcNomes = funcIds.map(id => funcoesCache[id] || "(função não encontrada)");
       const funcTexto = funcNomes.length ? funcNomes.join(" _ ") : "—";
 
-      html += `<tr>
-        <td>${escapeHtml(u.usu_nome ?? "")}</td>
-        <td>${escapeHtml(u.usu_email ?? "")}</td>
-        <td>${escapeHtml(u.usu_whatsapp ?? "")}</td>
-        <td>${escapeHtml(igrLabel)}</td>
-        <td>${escapeHtml(funcTexto)}</td>
-        <td class="admin-cell"><input type="checkbox" class="admin-toggle" data-id="${escapeHtml(d.id)}" ${u.usu_admin ? "checked" : ""}></td>
-        <td><div class="actions">
-          <button type="button" class="btn-edit"
-            data-id="${escapeHtml(d.id)}"
-            data-nome="${escapeHtml(u.usu_nome??"")}"
-            data-email="${escapeHtml(u.usu_email??"")}"
-            data-whats="${escapeHtml(u.usu_whatsapp??"")}"
-            data-admin="${u.usu_admin?1:0}"
-            data-igreja="${escapeHtml(u.usu_igr_id??"")}"
-            data-funcao="${escapeHtml(u.usu_funcao??"")}">Editar</button>
-          <button type="button" class="btn-danger" data-id="${escapeHtml(d.id)}" data-nome="${escapeHtml(u.usu_nome??"")}">Excluir</button>
-        </div></td>
-      </tr>`;
+      usuariosCarregados.push({
+        id: d.id,
+        nome: u.usu_nome ?? "",
+        email: u.usu_email ?? "",
+        whatsapp: u.usu_whatsapp ?? "",
+        igrejaId: u.usu_igr_id ?? "",
+        igrejaLabel: igrLabel,
+        funcoesTexto: funcTexto,
+        admin: !!u.usu_admin,
+        funcao: u.usu_funcao ?? ""
+      });
     });
-    tabelaBody.innerHTML = html;
-    tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
-    tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
-    tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
+
+    renderizarUsuarios();
   } catch (err) {
     tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Erro ao carregar.</td></tr>';
     mostrarStatus("Erro: " + err.message, "error");
   }
+}
+
+function renderizarUsuarios() {
+  if (!usuariosCarregados.length) {
+    tabelaBody.innerHTML = '<tr><td colspan="7" class="empty-state">Nenhum usuário cadastrado.</td></tr>';
+    atualizarSetas();
+    return;
+  }
+
+  const { coluna, direcao } = ordenacao;
+  const fator = direcao === "asc" ? 1 : -1;
+
+  const lista = [...usuariosCarregados].sort((a, b) => {
+    switch (coluna) {
+      case "email":
+        return (a.email || "").localeCompare(b.email || "", "pt-BR") * fator;
+      case "whatsapp":
+        return (a.whatsapp || "").localeCompare(b.whatsapp || "", "pt-BR") * fator;
+      case "igreja":
+        return (a.igrejaLabel || "").localeCompare(b.igrejaLabel || "", "pt-BR") * fator;
+      case "funcoes":
+        return (a.funcoesTexto || "").localeCompare(b.funcoesTexto || "", "pt-BR") * fator;
+      case "admin":
+        // false (0) vem antes de true (1) no crescente
+        return ((a.admin ? 1 : 0) - (b.admin ? 1 : 0)) * fator;
+      case "nome":
+      default:
+        return (a.nome || "").localeCompare(b.nome || "", "pt-BR") * fator;
+    }
+  });
+
+  let html = "";
+  lista.forEach(u => {
+    html += `<tr>
+      <td>${escapeHtml(u.nome)}</td>
+      <td>${escapeHtml(u.email)}</td>
+      <td>${escapeHtml(u.whatsapp)}</td>
+      <td>${escapeHtml(u.igrejaLabel)}</td>
+      <td>${escapeHtml(u.funcoesTexto)}</td>
+      <td class="admin-cell"><input type="checkbox" class="admin-toggle" data-id="${escapeHtml(u.id)}" ${u.admin ? "checked" : ""}></td>
+      <td><div class="actions">
+        <button type="button" class="btn-edit"
+          data-id="${escapeHtml(u.id)}"
+          data-nome="${escapeHtml(u.nome)}"
+          data-email="${escapeHtml(u.email)}"
+          data-whats="${escapeHtml(u.whatsapp)}"
+          data-admin="${u.admin ? 1 : 0}"
+          data-igreja="${escapeHtml(u.igrejaId)}"
+          data-funcao="${escapeHtml(u.funcao)}">Editar</button>
+        <button type="button" class="btn-danger" data-id="${escapeHtml(u.id)}" data-nome="${escapeHtml(u.nome)}">Excluir</button>
+      </div></td>
+    </tr>`;
+  });
+  tabelaBody.innerHTML = html;
+
+  tabelaBody.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", () => iniciarEdicao(b.dataset)));
+  tabelaBody.querySelectorAll(".btn-danger").forEach(b => b.addEventListener("click", () => excluirUsuario(b.dataset.id, b.dataset.nome)));
+  tabelaBody.querySelectorAll(".admin-toggle").forEach(cb => cb.addEventListener("change", () => toggleAdmin(cb.dataset.id, cb.checked)));
+
+  atualizarSetas();
+}
+
+function atualizarSetas() {
+  document.querySelectorAll("th .arrow").forEach(btn => {
+    const ativo = btn.dataset.col === ordenacao.coluna && btn.dataset.dir === ordenacao.direcao;
+    btn.classList.toggle("active", ativo);
+  });
 }
 
 // ===== Salvar (incluir/alterar) + gravar vínculos usuariofuncao =====
@@ -466,7 +570,7 @@ async function salvar(e) {
         usu_whatsapp: whatsapp,
         usu_igr_id: igrejaId,
         usu_admin: adminCheck.checked,
-        usu_primeiro_acesso: true,
+        //usu_primeiro_acesso: true,
         usu_funcao: funcaoSecretarioTexto,
         usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
         usu_id_responsavel: usuarioLogadoDocId || null
@@ -696,7 +800,12 @@ async function inicializar() {
 }
 
 inicializar();
-
+document.querySelectorAll("th .arrow").forEach(btn => {
+  btn.addEventListener("click", () => {
+    ordenacao = { coluna: btn.dataset.col, direcao: btn.dataset.dir };
+    renderizarUsuarios();
+  });
+});
 </script>
 </body>
 </html>
