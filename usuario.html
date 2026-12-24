@@ -119,16 +119,18 @@ th .arrow.active { color: #2d3748; font-weight: 700; }
         <div class="char-counter"><span id="nomeCount">0</span>/50</div>
       </div>
       <div>
-        <label>E-mail *</label>
+        <label id="emailLabel">E-mail</label>
         <input type="email" id="emailInput" maxlength="50" placeholder="email@exemplo.com">
         <div class="char-counter"><span id="emailCount">0</span>/50</div>
       </div>
       <div>
-        <label>WhatsApp *</label>
+        <label>WhatsApp</label>
         <input type="text" id="whatsappInput" placeholder="(99)9999-9999">
       </div>
       <div class="full">
         <label for="igrejaSelect">Igreja de vinculação *</label>
+        <input type="search" id="buscaIgreja" placeholder="Digite parte do nome, cidade ou setor..." autocomplete="off" style="width:100%; box-sizing:border-box; margin-bottom:6px;">
+        <small id="buscaIgrejaTotal" aria-live="polite"></small>
         <select id="igrejaSelect">
           <option value="">Carregando igrejas...</option>
         </select>
@@ -274,14 +276,20 @@ function formatarWhatsapp(valor) {
   return `(${d.slice(0,2)})${d.slice(2,7)}-${d.slice(7)}`;
 }
 
+// O asterisco do e-mail só aparece quando "Administrador" está marcado
+function atualizarObrigatorioEmail() {
+  document.getElementById("emailLabel").textContent = adminCheck.checked ? "E-mail *" : "E-mail";
+}
+
 function validar() {
   const nome = nomeInput.value.trim();
   const email = emailInput.value.trim();
   const whats = whatsappInput.value.trim();
   const igrejaId = igrejaSelect.value;
   if (!nome || nome.length > 50) return "Nome obrigatório (máx. 50 caracteres).";
-  if (!email || email.length > 50 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "E-mail inválido.";
-  if (!whats || whats.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
+  if (adminCheck.checked && !email) return "E-mail é obrigatório para administrador.";
+  if (email && (email.length > 50 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return "E-mail inválido.";
+  if (whats && whats.replace(/\D/g,"").length < 10) return "WhatsApp deve ter 10 ou 11 dígitos.";
   if (!igrejaId) return "Selecione a igreja de vinculação.";
   return null;
 }
@@ -321,21 +329,31 @@ async function carregarFuncoes() {
     funcoes.forEach(f => {
       const tipoLabel = TIPO_LABEL[f.tipo] ? ` (${TIPO_LABEL[f.tipo]})` : "";
       const nomeNorm = String(f.nome || "").trim().toUpperCase();
-      const ehSecretarioRegional =
-        String(f.tipo).toUpperCase() === "S" &&
-        nomeNorm.includes("SECRETÁRIOS REGIONAIS");
+      // funções que abrem o campo de texto (compara sem acentos)
+      const nomeSemAcento = nomeNorm.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const temCampoTexto =
+        (String(f.tipo).toUpperCase() === "S" && nomeSemAcento.includes("SECRETARIOS REGIONAIS")) ||
+        ["ANCIAES QUE ASSISTEM", "ENCARREGADOS REGIONAIS", "EXAMINADORAS DE ORGANISTAS"]
+          .some(n => nomeSemAcento.replace(/\s+/g, " ").includes(n));
 
       html += `
         <label>
           <input type="checkbox" value="${escapeHtml(f.id)}" data-tipo="${escapeHtml(String(f.tipo || '').trim().toUpperCase())}">
           <span>${escapeHtml(f.nome)}${escapeHtml(tipoLabel)}</span>
-          ${ehSecretarioRegional ? `
+          ${temCampoTexto ? `
             <input type="text" class="funcao-secretario-input" maxlength="50"
                    placeholder="Descreva a função (máx. 50)">
           ` : ""}
         </label>`;
     });
     funcaoBox.innerHTML = html;
+
+    const campos = funcaoBox.querySelectorAll(".funcao-secretario-input");
+    campos.forEach(campo => campo.addEventListener("input", () => {
+      campos.forEach(outro => {
+        if (outro !== campo && outro.closest("label").querySelector('input[type="checkbox"]').checked) outro.value = campo.value;
+      });
+    }));
 
     funcaoBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
       cb.addEventListener("change", () => {
@@ -344,7 +362,10 @@ async function carregarFuncoes() {
         if (input) {
           input.style.display = cb.checked ? "inline-block" : "none";
           if (!cb.checked) input.value = "";
-          if (cb.checked) input.focus();
+          if (cb.checked) {
+            input.value = obterFuncaoSecretarioTexto();
+            input.focus();
+          }
         }
         atualizarContadorFuncoes();
       });
@@ -386,7 +407,7 @@ function obterFuncaoSecretarioTexto() {
   for (const cb of cbs) {
     const label = cb.closest("label");
     const input = label ? label.querySelector(".funcao-secretario-input") : null;
-    if (input) {
+    if (input && input.value.trim()) {
       return input.value.trim().slice(0, 50);
     }
   }
@@ -394,11 +415,42 @@ function obterFuncaoSecretarioTexto() {
 }
 
 // ===== Carregar igrejas =====
+// ===== Busca no select de igrejas (ignora acentos, maiúsculas e a ordem das palavras) =====
+const buscaIgreja = document.getElementById("buscaIgreja");
+let todasIgrejas = [];
+const semAcento = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function filtrarIgrejas() {
+  if (!todasIgrejas.length) return;
+  const palavras = semAcento(buscaIgreja.value).split(/\s+/).filter(Boolean);
+  const escolhida = igrejaSelect.value;
+  const achadas = todasIgrejas.filter(o => palavras.every(p => semAcento(o.text).includes(p)));
+  // mantém a igreja já escolhida, para não perder a seleção ao buscar
+  const visiveis = todasIgrejas.filter(o => achadas.includes(o) || o.value === escolhida);
+  igrejaSelect.replaceChildren(new Option("Selecione a igreja...", ""), ...visiveis);
+  igrejaSelect.value = escolhida;
+  igrejaSelect.size = palavras.length ? 8 : 1;
+  document.getElementById("buscaIgrejaTotal").textContent = palavras.length ? `${achadas.length} encontrada(s)` : "";
+}
+
+function limparBuscaIgreja() {
+  buscaIgreja.value = "";
+  filtrarIgrejas();
+}
+
+buscaIgreja.addEventListener("input", filtrarIgrejas);
+buscaIgreja.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+igrejaSelect.addEventListener("change", () => { igrejaSelect.size = 1; });
+
 async function carregarIgrejas() {
   try {
     const cidSnap = await cidadesRef.get();
     cidadesCache = {};
-    cidSnap.forEach(d => { cidadesCache[d.id] = d.data().cid_nome || ""; });
+    cidSnap.forEach(d => {
+      const c = d.data();
+      cidadesCache[d.id] = c.cid_nome || "";
+      if (c.cidade_id !== undefined) cidadesCache[c.cidade_id] = c.cid_nome || "";
+    });
 
     const setSnap = await setoresRef.get();
     setoresCache = {};
@@ -414,14 +466,15 @@ async function carregarIgrejas() {
       const i = d.data();
       igrejasCache[d.id] = { nome: i.igr_nome || "", setorId: i.igr_set_id || "" };
       const setor = setoresCache[i.igr_set_id];
-      const cidadeNome = setor ? (cidadesCache[setor.cidadeId] || "") : "";
+      // cidade vem da igreja (igr_cid_id); se faltar, usa a cidade do setor
+      const cidadeNome = cidadesCache[i.igr_cid_id] || (setor ? cidadesCache[setor.cidadeId] : "") || "";
       const setorNome = setor ? setor.nome : "";
-      const label = cidadeNome
-        ? `${i.igr_nome || ""} — ${setorNome} (${cidadeNome})`
-        : `${i.igr_nome || ""}${setorNome ? " — " + setorNome : ""}`;
+      const label = [i.igr_nome, cidadeNome, setorNome].filter(Boolean).join(" - ");
       options += `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
     });
     igrejaSelect.innerHTML = options;
+    todasIgrejas = [...igrejaSelect.options].slice(1);
+    filtrarIgrejas();
 
     if (editandoId) {
       const docSnap = await usuariosRef.doc(editandoId).get();
@@ -565,7 +618,15 @@ async function salvar(e) {
   try {
     if (editandoId) {
       if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
+      const novoAcesso = {};
+      if (!emailInput.disabled && email) {
+        const cred = await secondaryAuth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
+        Object.assign(novoAcesso, { usu_email: email, usu_uid: cred.user.uid, usu_primeiro_acesso: true });
+        await secondaryAuth.signOut();
+      }
+
       await usuariosRef.doc(editandoId).update({
+        ...novoAcesso,
         usu_nome: nome,
         usu_whatsapp: whatsapp,
         usu_igr_id: igrejaId,
@@ -593,13 +654,18 @@ async function salvar(e) {
       });
       await batch.commit();
 
-      mostrarStatus("Usuário alterado.", "success");
+      mostrarStatus(novoAcesso.usu_email ? "Usuário alterado. Senha padrão: 123456" : "Usuário alterado.", "success");
       sairModoEdicao();
       await carregarUsuarios();
     } else {
-      const cred = await secondaryAuth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
-      const novoUid = cred.user.uid;
-      await secondaryAuth.signOut();
+      // Sem e-mail não há conta de login: grava só o cadastro, com ID automático
+      let uid = null;
+      if (email) {
+        const cred = await secondaryAuth.createUserWithEmailAndPassword(email, SENHA_PADRAO);
+        uid = cred.user.uid;
+        await secondaryAuth.signOut();
+      }
+      const novoUid = uid || usuariosRef.doc().id;
 
       if (ehPrimeiroAdmin) {
         await auth.signInWithEmailAndPassword(email, SENHA_PADRAO);
@@ -614,7 +680,7 @@ async function salvar(e) {
         usu_igr_id: igrejaId,
         usu_admin: adminCheck.checked,
         usu_primeiro_acesso: true,
-        usu_uid: novoUid,
+        usu_uid: uid,
         usu_funcao: funcaoSecretarioTexto,
         usu_data_atualizacao: firebase.firestore.FieldValue.serverTimestamp(),
         usu_id_responsavel: ehPrimeiroAdmin ? null : (usuarioLogadoDocId || null)
@@ -642,7 +708,7 @@ async function salvar(e) {
         sessionStorage.setItem('usuarioLogado', JSON.stringify({ docId: novoUid, email: email, admin: true }));
       }
 
-      mostrarStatus("Usuário incluído! Senha padrão: 123456", "success");
+      mostrarStatus(uid ? "Usuário incluído! Senha padrão: 123456" : "Usuário incluído (sem e-mail, sem acesso ao sistema).", "success");
       sairModoEdicao();
       nomeInput.focus();
       await carregarUsuarios();
@@ -666,10 +732,12 @@ async function iniciarEdicao(d) {
   editandoId = d.id;
   nomeInput.value = d.nome;
   emailInput.value = d.email;
-  emailInput.disabled = true;
+  emailInput.disabled = !!d.email;
   whatsappInput.value = d.whats;
+  limparBuscaIgreja();
   igrejaSelect.value = d.igreja || "";
   adminCheck.checked = d.admin === "1";
+  atualizarObrigatorioEmail();
   nomeCount.textContent = d.nome.length;
   emailCount.textContent = d.email.length;
   salvarBtn.textContent = "Salvar";
@@ -689,17 +757,15 @@ async function iniciarEdicao(d) {
     marcarFuncoes(funIds);
 
     const texto = d.funcao || "";
-    const cbs = funcaoBox.querySelectorAll('input[type="checkbox"]');
-    for (const cb of cbs) {
-      const label = cb.closest("label");
-      const input = label ? label.querySelector(".funcao-secretario-input") : null;
-      if (input) {
-        input.value = texto;
-        if (texto) cb.checked = true;
-        input.style.display = cb.checked ? "inline-block" : "none";
-        break;
-      }
-    }
+    const comCampo = [...funcaoBox.querySelectorAll(".funcao-secretario-input")].map(input => ({
+      input, cb: input.closest("label").querySelector('input[type="checkbox"]')
+    }));
+    // registro antigo com texto e sem função marcada: marca a primeira, como antes
+    if (texto && comCampo.length && !comCampo.some(c => c.cb.checked)) comCampo[0].cb.checked = true;
+    comCampo.forEach(({ input, cb }) => {
+      input.value = cb.checked ? texto : "";
+      input.style.display = cb.checked ? "inline-block" : "none";
+    });
 
     atualizarContadorFuncoes();
   } catch (err) {
@@ -711,9 +777,11 @@ async function iniciarEdicao(d) {
 function sairModoEdicao() {
   editandoId = null;
   nomeInput.value = ""; emailInput.value = ""; whatsappInput.value = "";
+  limparBuscaIgreja();
   igrejaSelect.value = "";
   emailInput.disabled = false;
   adminCheck.checked = false;
+  atualizarObrigatorioEmail();
   nomeCount.textContent = "0"; emailCount.textContent = "0";
   marcarFuncoes([]);
   funcaoBox.querySelectorAll(".funcao-secretario-input").forEach(inp => {
@@ -725,6 +793,13 @@ function sairModoEdicao() {
 }
 
 async function toggleAdmin(id, valor) {
+  const usuario = usuariosCarregados.find(u => u.id === id);
+  if (valor && !usuario?.email) {
+    const cb = tabelaBody.querySelector(`.admin-toggle[data-id="${CSS.escape(id)}"]`);
+    if (cb) cb.checked = false;
+    mostrarStatus("Para promover a admin, edite o usuário e informe o e-mail.", "error");
+    return;
+  }
   try {
     if (!usuarioLogadoDocId) usuarioLogadoDocId = await obterIdUsuarioLogado();
     await usuariosRef.doc(id).update({
@@ -762,6 +837,7 @@ async function excluirUsuario(id, nome) {
 }
 
 salvarBtn.addEventListener("click", salvar);
+adminCheck.addEventListener("change", atualizarObrigatorioEmail);
 cancelarBtn.addEventListener("click", () => { sairModoEdicao(); mostrarStatus("Cancelado.", "info"); });
 nomeInput.addEventListener("input", () => nomeCount.textContent = nomeInput.value.length);
 emailInput.addEventListener("input", () => emailCount.textContent = emailInput.value.length);
@@ -783,6 +859,7 @@ async function inicializar() {
       }
       adminCheck.checked = true;
       adminCheck.disabled = true;
+      atualizarObrigatorioEmail();
       await carregarIgrejas();
       await carregarFuncoes();
       return;

@@ -919,16 +919,30 @@ async function carregarMinisterioSecao() {
       const u = d.data();
       usuariosCache[d.id] = {
         nome: u.usu_nome || d.id,
+        funcaoTexto: String(u.usu_funcao || "").trim(),
         igrId: u.usu_igr_id || ""
       };
     });
 
     const igrejasSnap = await igrejasRef.get();
     const igrejasCache = {};
+    const setorDaIgreja = {};
     igrejasSnap.forEach(d => {
       const ig = d.data();
+      setorDaIgreja[d.id] = ig.igr_set_id;
       igrejasCache[d.id] = ig.igr_nome || ig.igreja_nome || ig.ig_nome || ig.nome || d.id;
     });
+
+    // setor do usuário: usuario.usu_igr_id -> igreja.igr_set_id -> setor.set_nome
+    const setoresSnap = await firebase.firestore().collection('setor').get();
+    const setores = {};
+    setoresSnap.forEach(d => {
+      const st = d.data();
+      setores[d.id] = st.set_nome || '';
+      if (st.setor_id !== undefined) setores[st.setor_id] = st.set_nome || '';
+    });
+    const semAcento = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toUpperCase();
+    const FUNCOES_COM_SETOR = ['ANCIAES QUE ASSISTEM', 'ENCARREGADOS REGIONAIS', 'EXAMINADORAS DE ORGANISTAS'];
 
     if (!funcoesMinisterio.length) {
       container.innerHTML = '<p class="text-muted-foreground">Nenhuma função do tipo Ministério cadastrada.</p>';
@@ -943,10 +957,12 @@ async function carregarMinisterioSecao() {
         const igrejaId = u.igrId || "";
         return {
           nome: u.nome || "(usuário não encontrado)",
-          local: igrejasCache[igrejaId] || "(igreja não encontrada)"
+          local: igrejasCache[igrejaId] || "(igreja não encontrada)",
+          setor: u.funcaoTexto || setores[setorDaIgreja[igrejaId]] || "-"
         };
       }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
+      const mostraSetor = FUNCOES_COM_SETOR.some(n => semAcento(funcao.nome).includes(n));
       html += `<section>`;
       html += `<h2 class="text-2xl font-bold uppercase text-primary">${escapeHtml(funcao.nome)} <span class="text-base font-semibold text-muted-foreground">(${linhas.length})</span></h2>`;
       html += `<div class="mt-3 overflow-x-auto rounded-md border border-foreground/70">`;
@@ -954,16 +970,18 @@ async function carregarMinisterioSecao() {
       html += `<thead class="bg-secondary text-left"><tr><th class="w-10 px-2 py-2"></th>`;
       html += `<th class="px-2 py-2 font-bold">Nome completo</th>`;
       html += `<th class="px-2 py-2 font-bold">Comum Congregação</th>`;
+      if (mostraSetor) html += `<th class="px-2 py-2 font-bold">Setor</th>`;
       html += `</tr></thead><tbody>`;
 
       if (!linhas.length) {
-        html += `<tr><td colspan="3" class="px-2 py-4 text-center text-muted-foreground">Nenhum registro encontrado.</td></tr>`;
+        html += `<tr><td colspan="${mostraSetor ? 4 : 3}" class="px-2 py-4 text-center text-muted-foreground">Nenhum registro encontrado.</td></tr>`;
       } else {
         linhas.forEach((it, idx) => {
           html += `<tr class="border-t border-border">`;
           html += `<td class="px-2 py-1.5 font-bold tabular-nums">${idx + 1}</td>`;
           html += `<td class="px-2 py-1.5 font-semibold">${escapeHtml(it.nome)}</td>`;
           html += `<td class="px-2 py-1.5">${escapeHtml(it.local)}</td>`;
+          if (mostraSetor) html += `<td class="px-2 py-1.5">${escapeHtml(it.setor)}</td>`;
           html += `</tr>`;
         });
       }
@@ -1164,3 +1182,48 @@ auth.onAuthStateChanged((user) => {
 });
 
 if (SECAO === 'calendario') inicializarNavegacaoCalendario();
+
+// ===== Menu (celular e computador): botão "Menu" com as mesmas opções em lista vertical =====
+(function criarMenuCelular() {
+  const nav = document.querySelector('nav[aria-label="Seções da agenda"]');
+  if (!nav) return;
+  const horizontal = nav.firstElementChild;
+  horizontal.id = 'menuHorizontal';
+
+  const estilo = document.createElement('style');
+  estilo.textContent = `
+    nav[aria-label="Seções da agenda"] { display: flex; align-items: flex-start; position: relative;
+      max-width: 72rem; margin: 0 auto; }
+    #menuHorizontal { flex: 1; min-width: 0; margin: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+    #menuCelular { flex-shrink: 0; padding: 8px 0 6px 8px; }
+    #btnMenuCelular { display: flex; height: 28px; align-items: center; gap: 4px; padding: 0 8px;
+      border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    #painelMenuCelular { position: absolute; left: 0; right: 0; top: 100%; z-index: 60; padding: 8px 12px;
+      max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); overflow-y: auto; overscroll-behavior: contain;
+      background: var(--background); box-shadow: 0 12px 24px rgba(0,0,0,.25); }
+    #painelMenuCelular[hidden] { display: none; }
+    #painelMenuCelular a { display: flex; min-height: 44px; align-items: center; }
+    @media (min-width: 768px) {
+      #menuHorizontal { padding-left: 6px; padding-right: 6px; }
+      #menuHorizontal a { padding-left: 7px; padding-right: 7px; font-size: 13px; }
+      #painelMenuCelular { left: 8px; right: auto; width: 20rem; border: 1px solid var(--border); border-radius: 6px; }
+    }
+    @media print { #menuCelular { display: none; } }`;
+  document.head.appendChild(estilo);
+
+  const caixa = document.createElement('div');
+  caixa.id = 'menuCelular';
+  caixa.innerHTML = '<button type="button" id="btnMenuCelular" class="bg-primary text-primary-foreground" aria-expanded="false" aria-controls="painelMenuCelular"><span aria-hidden="true">☰</span> Menu</button><div id="painelMenuCelular" hidden></div>';
+  const botao = caixa.querySelector('button');
+  const painel = caixa.querySelector('#painelMenuCelular');
+  horizontal.querySelectorAll('a.agenda-link').forEach(a => painel.appendChild(a.cloneNode(true)));
+  nav.insertBefore(caixa, horizontal);
+
+  function abrir(sim) {
+    painel.hidden = !sim;
+    botao.setAttribute('aria-expanded', String(sim));
+  }
+  botao.addEventListener('click', () => abrir(painel.hidden));
+  document.addEventListener('click', e => { if (!caixa.contains(e.target)) abrir(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') abrir(false); });
+})();
